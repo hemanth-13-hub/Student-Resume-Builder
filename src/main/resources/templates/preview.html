@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Your preview · Student Résumé Builder</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header><a href="/" class="brand">Student Résumé Builder</a><span>Last Avengers / Aditya University</span></header>
+<main class="single"><p class="eyebrow">Academic Classic / Preview</p>
+<article class="sheet"><h1 th:text="${draft.name}"></h1><p class="role" th:text="${draft.role}"></p>
+<h3>Education</h3><strong th:text="${draft.college}"></strong><p><span th:text="${draft.program}"></span><span th:if="${!#strings.isEmpty(#strings.trim(draft.specialization))}" th:text="| · ${draft.specialization}|"></span></p>
+<section th:if="${!#strings.isEmpty(#strings.trim(draft.experience))}"><h3>Projects &amp; experience</h3><p class="experience" th:text="${draft.experience}"></p></section>
+</article><p>Use your browser’s Back button to edit your details.</p></main></body></html>
