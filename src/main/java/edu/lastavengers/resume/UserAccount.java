@@ -1,0 +1,44 @@
+package edu.lastavengers.resume;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+@Entity
+@Table(name = "users")
+public class UserAccount {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false, length = 254)
+    private String email;
+
+    @Column(name = "password_hash", nullable = false)
+    private String passwordHash;
+
+    protected UserAccount() {
+        // Hibernate uses this constructor when reading a row.
+    }
+
+    public UserAccount(String email, CharSequence password, PasswordEncoder encoder) {
+        this.email = email.strip();
+        this.passwordHash = encoder.encode(password);
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public boolean matchesPassword(CharSequence password, PasswordEncoder encoder) {
+        return encoder.matches(password, passwordHash);
+    }
+}
