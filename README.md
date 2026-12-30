@@ -19,6 +19,28 @@ On another machine, point JAVA_HOME at your JDK 25 installation. The wrapper dow
 
 Open <http://127.0.0.1:8080>. Try the arrows under the sample résumé. Choose **Build my résumé**, enter the username **student**, and copy the password printed after **Using generated security password** in your terminal. Spring generates a fresh demo password each time the application starts. Press Ctrl+C in the terminal to stop it.
 
+## Run with PostgreSQL
+
+The default demo starts independently of PostgreSQL. The optional `postgres` profile tests a database connection at startup. Résumé previews still exist only for the current request.
+
+On the Windows machine with the dedicated project database, run this command in PowerShell. The local launcher starts PostgreSQL if needed and reads the app credential using your Windows account.
+
+```powershell
+powershell.exe -NoProfile -File "$env:LOCALAPPDATA\StudentResumeBuilder\Start-ResumeBuilder.ps1"
+```
+
+For a separate installation, create a database named `student_resume_builder` and a login named `resume_app` with permission to connect. The default connection uses `127.0.0.1:55432`. Set `SPRING_DATASOURCE_URL` to your JDBC URL if your server uses another address or port. To start the app with your own password in PowerShell, run:
+
+```powershell
+$env:SPRING_PROFILES_ACTIVE = 'postgres'
+$env:SPRING_DATASOURCE_PASSWORD = (Get-Credential -UserName resume_app -Message 'PostgreSQL login').GetNetworkCredential().Password
+try { .\mvnw.cmd spring-boot:run } finally {
+    Remove-Item Env:SPRING_DATASOURCE_PASSWORD, Env:SPRING_PROFILES_ACTIVE
+}
+```
+
+Spring Boot uses the JDBC driver to open a connection. The `DatabaseCheck` class asks PostgreSQL for its database name with `SELECT current_database()`. Look for `Connected to PostgreSQL database student_resume_builder` in the startup output. The database login and the demo website login serve different purposes.
+
 ## Follow a single request
 
 1. **Start Java.** The JVM calls the main method in `ResumeApplication.java`. Spring Boot starts the local web server.
