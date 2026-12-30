@@ -1,25 +1,122 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Templates · Student Résumé Builder</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Student Résumé Builder</title>
   <link rel="stylesheet" href="/style.css">
 </head>
-<body>
-<header><a href="/" class="brand">Student Résumé Builder</a><span>Last Avengers / Aditya University</span></header>
-<main class="gallery">
-  <section class="intro">
-    <p class="eyebrow">Résumé templates</p>
-    <h1>Academic<br>Classic</h1>
-    <p>A single-column résumé with room for your education, target role and the work you want to highlight.</p>
-    <a class="action" href="/builder">Use this template <span aria-hidden="true">→</span></a>
-    <small>Sign in to create your résumé.</small>
+<body class="home">
+<header>
+  <a href="/" class="brand"><span class="logomark" aria-hidden="true"></span>Student Résumé Builder</a>
+  <nav aria-label="Main">
+    <a href="#templates">Templates</a>
+    <a href="#guide">How it works</a>
+  </nav>
+  <div class="account" th:unless="${signedIn}">
+    <a th:href="@{/builder(layout=${layout})}" class="builder-link">Log in</a>
+    <button class="outline" data-dialog="register">Register</button>
+  </div>
+  <form th:if="${signedIn}" method="post" th:action="@{/logout}">
+    <button class="outline">Log out</button>
+  </form>
+</header>
+<main>
+  <div class="hero">
+    <section class="intro">
+      <h1>Your first résumé,<br><em>made simple.</em></h1>
+      <p>Choose a template and turn your coursework, projects and experience into a résumé for your next opportunity.</p>
+      <div class="actions">
+        <a class="action builder-link" th:href="@{/builder(layout=${layout})}">Build my résumé <span aria-hidden="true">→</span></a>
+        <button class="outline" data-dialog="checker">Check ATS score</button>
+      </div>
+      <small th:unless="${signedIn}">Local demo · Registration and ATS scoring are coming soon.</small>
+      <small th:if="${signedIn}">Local demo · ATS scoring is coming soon.</small>
+    </section>
+
+    <section id="templates" aria-label="Résumé templates" tabindex="-1">
+      <div class="papers">
+        <article class="sheet" th:classappend="${layout.name()}">
+          <h2>Ananya Rao</h2>
+          <p class="role">Market Research Intern</p>
+          <h3>Education</h3>
+          <strong>Aditya University</strong>
+          <p>MBA · Marketing</p>
+          <h3>Projects &amp; experience</h3>
+          <strong>Campus market study</strong>
+          <p>Surveyed students about buying habits and presented the findings at a case competition.</p>
+          <strong>Student entrepreneurship club</strong>
+          <p>Planned a campus pop-up shop and tracked weekly sales.</p>
+        </article>
+      </div>
+      <div class="picker">
+        <button id="previous" aria-label="Previous template">←</button>
+        <div aria-live="polite" aria-atomic="true">
+          <strong id="current" th:text="${layout.title}"></strong>
+          <div class="choices">
+            <a th:each="option : ${layouts}" th:href="@{/(layout=${option})}"
+               th:data-layout="${option.name()}" th:aria-label="${option.title}"
+               th:attr="aria-current=${option == layout ? 'true' : 'false'}"></a>
+          </div>
+        </div>
+        <button id="next" aria-label="Next template">→</button>
+      </div>
+    </section>
+  </div>
+  <section id="guide">
+    <h2>How it works</h2>
+    <ol>
+      <li><strong>Pick a template</strong><p>Use the arrows to compare the layouts, then select Build my résumé.</p></li>
+      <li><strong>Add your details</strong><p>Sign in and enter your education, target role and experience.</p></li>
+      <li><strong>Preview your résumé</strong><p>Review the result in your chosen layout. Go back to edit your details.</p></li>
+    </ol>
   </section>
-  <section aria-label="Example résumé" class="sheet">
-    <p class="eyebrow">Sample résumé</p>
-    <h2>Ananya Rao</h2><p class="role">Market Research Intern</p>
-    <h3>Education</h3><strong>Aditya University</strong><p>MBA · Marketing</p>
-    <h3>Projects &amp; experience</h3><strong>Campus market study</strong>
-    <p>Designed a student survey and presented purchasing patterns to a four-person case competition team.</p>
-  </section>
-</main></body></html>
+</main>
+<footer>
+  <span>Last Avengers · Aditya University</span>
+  <a href="https://github.com/hemanth-13-hub/Student-Resume-Builder">View on GitHub ↗</a>
+</footer>
+<dialog id="register" aria-labelledby="registration-title">
+  <h2 id="registration-title">Registration is coming soon</h2>
+  <p>For the local demo, sign in as <strong>student</strong> with the generated password in the terminal where you started the app.</p>
+  <a class="action builder-link" th:href="@{/builder(layout=${layout})}">Log in</a>
+  <form method="dialog"><button class="outline">Close</button></form>
+</dialog>
+<dialog id="checker" aria-labelledby="checker-title">
+  <h2 id="checker-title">ATS scoring is coming soon</h2>
+  <p>For now, check your résumé against the job description. For each required skill you have, include an example of how you used it.</p>
+  <form method="dialog"><button class="outline">Close</button></form>
+</dialog>
+<script>
+  const choices = Array.from(document.querySelectorAll('.choices a'));
+  const sheet = document.querySelector('.papers .sheet');
+  let selected = choices.findIndex(choice => choice.getAttribute('aria-current') === 'true');
+
+  function showTemplate(index) {
+    selected = (index + choices.length) % choices.length;
+    const choice = choices[selected];
+    for (const item of choices) {
+      item.setAttribute('aria-current', String(item === choice));
+    }
+    sheet.className = 'sheet ' + choice.dataset.layout;
+    document.getElementById('current').textContent = choice.getAttribute('aria-label');
+    for (const link of document.querySelectorAll('.builder-link')) {
+      link.href = '/builder?layout=' + choice.dataset.layout;
+    }
+    history.replaceState(null, '', choice.search + location.hash);
+  }
+
+  choices.forEach((choice, index) => {
+    choice.addEventListener('click', event => {
+      event.preventDefault();
+      showTemplate(index);
+    });
+  });
+  document.getElementById('previous').onclick = () => showTemplate(selected - 1);
+  document.getElementById('next').onclick = () => showTemplate(selected + 1);
+  for (const button of document.querySelectorAll('[data-dialog]')) {
+    button.onclick = () => document.getElementById(button.dataset.dialog).showModal();
+  }
+</script>
+</body>
+</html>

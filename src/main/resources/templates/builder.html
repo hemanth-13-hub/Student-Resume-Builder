@@ -7,9 +7,10 @@
 </head>
 <body>
 <header><a href="/" class="brand">Student Résumé Builder</a><span>Last Avengers / Aditya University</span></header>
-<main class="single"><p class="eyebrow">Academic Classic</p><h1>Your details</h1>
+<main class="single"><p class="eyebrow" th:text="${layout.title}"></p><h1>Your details</h1>
 <p>Include the work that fits your role. You can enter any program or specialization.</p>
 <form method="post" th:action="@{/preview}" th:object="${draft}">
+  <input type="hidden" name="layout" th:value="${layout}">
   <p class="error" role="alert" th:if="${error}" th:text="${error}"></p>
   <div class="fields">
     <label>Full name<input required autocomplete="name" th:field="*{name}"></label>
