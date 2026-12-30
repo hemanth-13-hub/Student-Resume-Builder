@@ -2,6 +2,8 @@ package edu.lastavengers.resume;
 
 import java.security.Principal;
 
+import jakarta.servlet.http.HttpSession;
+import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -11,6 +13,23 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 @Controller
 class ResumeController {
+    private final boolean accountsEnabled;
+
+    ResumeController(Environment environment) {
+        accountsEnabled = environment.matchesProfiles("postgres");
+    }
+
+    @GetMapping("/login")
+    String login(Principal user, HttpSession session, Model model) {
+        if (user != null) {
+            return "redirect:/builder";
+        }
+        model.addAttribute("accountsEnabled", accountsEnabled);
+        model.addAttribute("registered", session.getAttribute("registered"));
+        session.removeAttribute("registered");
+        return "login";
+    }
+
     enum Layout {
         CLASSIC("Academic Classic"),
         MODERN("Modern Minimal"),
@@ -41,6 +60,7 @@ class ResumeController {
     @GetMapping("/")
     String gallery(@RequestParam(defaultValue = "CLASSIC") Layout layout,
                    Principal user, Model model) {
+        model.addAttribute("accountsEnabled", accountsEnabled);
         model.addAttribute("signedIn", user != null);
         model.addAttribute("layouts", Layout.values());
         model.addAttribute("layout", layout);

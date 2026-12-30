@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Register · Student Résumé Builder</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="home">
+<header>
+  <a href="/" class="brand"><span class="logomark" aria-hidden="true"></span>Student Résumé Builder</a>
+</header>
+<main class="auth">
+  <h1>Create an account</h1>
+  <p th:if="${layout}" th:text="|You chose the ${layout.title} template.|"></p>
+  <p th:if="${error}" class="error" role="alert" th:text="${error}"></p>
+  <form method="post" th:action="@{/register}">
+    <input th:if="${layout}" type="hidden" name="layout" th:value="${layout}">
+    <label>Email address
+      <input type="email" name="email" autocomplete="username" maxlength="254" th:value="${email}" required>
+    </label>
+    <label>Password
+      <input type="password" name="password" autocomplete="new-password" minlength="15"
+             aria-describedby="password-help" required>
+    </label>
+    <small id="password-help">Use at least 15 characters. The limit is 72 bytes, so some symbols count for more than one.</small>
+    <button class="action">Create account</button>
+  </form>
+  <p>Already registered? <a th:href="${layout == null} ? @{/login} : @{/builder(layout=${layout})}">Log in</a></p>
+</main>
+</body>
+</html>

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Log in · Student Résumé Builder</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="home">
+<header>
+  <a href="/" class="brand"><span class="logomark" aria-hidden="true"></span>Student Résumé Builder</a>
+</header>
+<main class="auth">
+  <h1>Log in</h1>
+  <p th:if="${registered}" role="status">Your account is ready. Log in to continue.</p>
+  <p th:unless="${accountsEnabled}">For the demo, use <strong>student</strong> and the password printed in the terminal when the app started.</p>
+  <p th:if="${param.error}" class="error" role="alert">Login failed. Check your details and try again.</p>
+  <form method="post" th:action="@{/login}">
+    <label>
+      <span th:text="${accountsEnabled ? 'Email address' : 'Username'}"></span>
+      <input th:type="${accountsEnabled ? 'email' : 'text'}" name="username" autocomplete="username" required>
+    </label>
+    <label>Password
+      <input type="password" name="password" autocomplete="current-password" required>
+    </label>
+    <button class="action">Log in</button>
+  </form>
+  <p th:if="${accountsEnabled}">New here? <a href="/register">Create an account</a></p>
+</main>
+</body>
+</html>

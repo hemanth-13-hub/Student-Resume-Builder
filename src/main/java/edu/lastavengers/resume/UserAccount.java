@@ -38,6 +38,10 @@ public class UserAccount {
         return email;
     }
 
+    String passwordHash() {
+        return passwordHash;
+    }
+
     public boolean matchesPassword(CharSequence password, PasswordEncoder encoder) {
         return encoder.matches(password, passwordHash);
     }

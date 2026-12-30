@@ -15,7 +15,8 @@
   </nav>
   <div class="account" th:unless="${signedIn}">
     <a th:href="@{/builder(layout=${layout})}" class="builder-link">Log in</a>
-    <button class="outline" data-dialog="register">Register</button>
+    <a th:if="${accountsEnabled}" class="outline register-link" th:href="@{/register(layout=${layout})}">Register</a>
+    <button th:unless="${accountsEnabled}" class="outline" data-dialog="register">Register</button>
   </div>
   <form th:if="${signedIn}" method="post" th:action="@{/logout}">
     <button class="outline">Log out</button>
@@ -30,8 +31,8 @@
         <a class="action builder-link" th:href="@{/builder(layout=${layout})}">Build my résumé <span aria-hidden="true">→</span></a>
         <button class="outline" data-dialog="checker">Check ATS score</button>
       </div>
-      <small th:unless="${signedIn}">Local demo · Registration and ATS scoring are coming soon.</small>
-      <small th:if="${signedIn}">Local demo · ATS scoring is coming soon.</small>
+      <small th:unless="${accountsEnabled}">Local demo · Start with PostgreSQL to register.</small>
+      <small th:if="${accountsEnabled}">ATS scoring is coming soon.</small>
     </section>
 
     <section id="templates" aria-label="Résumé templates" tabindex="-1">
@@ -76,8 +77,8 @@
   <span>Last Avengers · Aditya University</span>
   <a href="https://github.com/hemanth-13-hub/Student-Resume-Builder">View on GitHub ↗</a>
 </footer>
-<dialog id="register" aria-labelledby="registration-title">
-  <h2 id="registration-title">Registration is coming soon</h2>
+<dialog th:unless="${accountsEnabled}" id="register" aria-labelledby="registration-title">
+  <h2 id="registration-title">Registration needs PostgreSQL</h2>
   <p>For the local demo, sign in as <strong>student</strong> with the generated password in the terminal where you started the app.</p>
   <a class="action builder-link" th:href="@{/builder(layout=${layout})}">Log in</a>
   <form method="dialog"><button class="outline">Close</button></form>
@@ -103,6 +104,8 @@
     for (const link of document.querySelectorAll('.builder-link')) {
       link.href = '/builder?layout=' + choice.dataset.layout;
     }
+    const register = document.querySelector('.register-link');
+    if (register) register.href = '/register?layout=' + choice.dataset.layout;
     history.replaceState(null, '', choice.search + location.hash);
   }
 
