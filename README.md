@@ -170,7 +170,9 @@ In the signed-in full preview, choose **Download PDF** or **Download Word (.docx
 
 With PostgreSQL enabled, sign in and select **Check ATS score**. Paste text or choose one text-based PDF or DOCX under 2,000,000 bytes. Use letters, numbers and underscores in the filename. Documents must fit within 20,000 extracted characters. The full preview also offers a text-only check.
 
-[DocumentReader.java](src/main/java/edu/lastavengers/resume/DocumentReader.java) passes uploads to a short-lived Java process with a 128 MB heap and a 12-second timeout. There are two reader slots per app instance. The reader uses pipes and does not keep a copy of the file. It reads Word body paragraphs and rejects PDFs without letters on every page. Complex layouts, hidden text and OCR layers can affect extraction. Treat this as a local prototype. Before accepting public uploads, isolate the reader from the network and private files.
+[DocumentReader.java](src/main/java/edu/lastavengers/resume/DocumentReader.java) passes uploads to a short-lived Java process with a 128 MB heap and a 12-second timeout. Two files can be processed at once. The reader uses pipes and does not keep a copy of the file. It reads Word body paragraphs and rejects PDFs without letters on every page. Complex layouts, hidden text and OCR layers can affect extraction.
+
+For local development with Maven the worker runs under your account. Use only trusted files in this mode. Docker Compose runs the worker in a separate non-root container with networking disabled, a read-only root filesystem and no database credentials. The only shared volume holds a Unix socket. [ReaderSocket.java](src/main/java/edu/lastavengers/resume/ReaderSocket.java) sends the format and file bytes without any student account information or filename. The Docker image sets `RESUME_READER_SOCKET=/ipc/reader.sock`. If the service is down, uploads fail and students can still paste text. Keep the socket configured in hosted environments.
 
 [AtsRubric.java](src/main/java/edu/lastavengers/resume/AtsRubric.java) divides the number of passed checks by the applicable automated checks and rounds the percentage down. For example, 16 of 17 gives 94. The project rubric is a heuristic and cannot predict a hiring decision. PDFs get a page-count check with one page through five years and up to two beyond that. DOCX checks include tables, columns, header and footer parts, graphics, shading and explicit final-section margins when available. Word pagination, typography, actual reading order, tenure, proofreading and official credentials need manual review and earn no automatic points.
 
@@ -226,7 +228,7 @@ The [CI workflow](.github/workflows/test.yml) uses an isolated PostgreSQL servic
 
 ### Before hosting publicly
 
-Keep this build local until the operator has reviewed the permissive password policy, isolated the document parser, configured HTTPS and secure cookies, tested backups and set up mail. Account requests have an in-memory limit of 15 per address per action per minute. Configure proxy limits for shared hosting and use a shared session store before scaling beyond one instance. Configure the deployed GitHub callback separately. No reviewer is assigned automatically.
+Keep this build local until the operator has reviewed the permissive password policy, verified reader isolation on the host, configured HTTPS and secure cookies, tested backups and set up mail. Account requests have an in-memory limit of 15 per address per action per minute. Configure proxy limits for shared hosting and use a shared session store before scaling beyond one instance. Configure the deployed GitHub callback separately. No reviewer is assigned automatically.
 
 ## License
 

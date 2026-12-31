@@ -42,7 +42,9 @@ jobs:
           curl -fsS --retry 20 --retry-all-errors --retry-delay 3 http://127.0.0.1:8082/ -o /tmp/gallery.html
           grep -F 'data-layout="CLINICAL"' /tmp/gallery.html
           curl -fsS http://127.0.0.1:8082/register | grep -F 'new-password'
+      - name: Verify isolated PDF and DOCX scoring and reader outage handling
+        run: bash .github/check-reader.sh
       - if: failure()
-        run: docker compose logs --tail 60 app
+        run: docker compose logs --tail 60 app reader
       - if: always()
         run: docker compose down --volumes

@@ -114,6 +114,10 @@ class ScorePageTest {
                     .param("experience", "Developed a budget"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
             var file = new MockMultipartFile("file", "First_Last_Resume." + format, "application/octet-stream", bytes);
+            // A configured but offline reader must never cause local parsing of a valid upload.
+            var error = assertThrows(IllegalArgumentException.class,
+                () -> DocumentReader.read(file, "missing-reader-" + java.util.UUID.randomUUID()));
+            assertTrue(error.getMessage().contains("reader is unavailable"));
             mvc.perform(multipart("/score").file(file).with(user("student")).with(csrf()).param("role", "Finance Intern"))
                 .andExpect(model().attributeExists("score", "ticket"))
                 .andExpect(content().string(not(containsString("Private Student"))))

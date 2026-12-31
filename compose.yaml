@@ -12,11 +12,34 @@ services:
       interval: 5s
       timeout: 3s
       retries: 15
+  reader:
+    build: .
+    command: ["--reader-service"]
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 768m
+    pids_limit: 160
+    cpus: 2
+    tmpfs:
+      - /tmp:mode=1777,size=32m,noexec,nosuid,nodev
+    volumes:
+      - reader-ipc:/ipc
+    healthcheck:
+      test: ["CMD-SHELL", "test -S /ipc/reader.sock"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
   app:
     build: .
     depends_on:
       db:
         condition: service_healthy
+      reader:
+        condition: service_healthy
+    volumes:
+      - reader-ipc:/ipc:ro
     environment:
       SERVER_ADDRESS: 0.0.0.0
       SPRING_PROFILES_ACTIVE: postgres
@@ -29,3 +52,4 @@ services:
       - /tmp:mode=1777,size=128m
 volumes:
   resumes:
+  reader-ipc:

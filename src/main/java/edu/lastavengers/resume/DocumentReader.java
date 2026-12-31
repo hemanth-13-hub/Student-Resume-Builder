@@ -15,11 +15,15 @@ import org.springframework.web.multipart.MultipartFile;
 /** Parse student files in a short-lived JVM with a bounded heap, using pipes instead of saved files. */
 final class DocumentReader {
     record Result(String text, int pages, List<ResumeChecklist.Check> checks) {}
-    private static final int LIMIT = 2_000_000;
+    static final int LIMIT = 2_000_000;
     private static final Semaphore SLOTS = new Semaphore(2);
-    private static final String BAD_FILE = "Choose a readable, unencrypted PDF or DOCX with selectable text on each page.";
+    static final String BAD_FILE = "Choose a readable, unencrypted PDF or DOCX with selectable text on each page.";
 
     static Result read(MultipartFile file) {
+        return read(file, System.getenv("RESUME_READER_SOCKET"));
+    }
+
+    static Result read(MultipartFile file, String socket) {
         String name = file.getOriginalFilename();
         if (name == null || !name.matches("(?i)[a-z0-9][a-z0-9_]*\\.(pdf|docx)")) {
             throw new IllegalArgumentException("Use a PDF or DOCX with letters, numbers and underscores, such as FirstName_LastName_Resume.pdf.");
@@ -29,7 +33,10 @@ final class DocumentReader {
         }
         if (!SLOTS.tryAcquire()) throw new IllegalArgumentException("The document reader is busy. Try again shortly.");
         try {
-            return parse(file, name.toLowerCase(Locale.ROOT).endsWith(".pdf"));
+            boolean pdf = name.toLowerCase(Locale.ROOT).endsWith(".pdf");
+            byte[] bytes = file.getBytes();
+            if (socket != null) return ReaderSocket.request(socket, bytes, pdf);
+            return parse(bytes, pdf);
         } catch (IOException ex) {
             throw new IllegalArgumentException(BAD_FILE);
         } finally {
@@ -37,7 +44,7 @@ final class DocumentReader {
         }
     }
 
-    private static Result parse(MultipartFile file, boolean pdf) throws IOException {
+    static Result parse(byte[] bytes, boolean pdf) throws IOException {
         String cp = System.getProperty("surefire.test.class.path", System.getProperty("java.class.path"));
         var args = new ArrayList<>(List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
             "-Xmx128m", "-Djava.awt.headless=true", "-XX:+ExitOnOutOfMemoryError"));
@@ -56,19 +63,40 @@ final class DocumentReader {
         try (var input = new DataInputStream(worker.getInputStream())) {
             try (var output = new DataOutputStream(worker.getOutputStream())) {
                 output.writeBoolean(pdf);
-                output.write(file.getBytes());
+                output.write(bytes);
             }
-            int pages = input.readInt();
-            if (pages == -1) throw new IllegalArgumentException("Use a résumé of at most two pages.");
-            String text = input.readUTF();
-            List<ResumeChecklist.Check> checks = new ArrayList<>();
-            int count = input.readUnsignedByte();
-            for (int i = 0; i < count; i++) {
-                checks.add(new ResumeChecklist.Check(input.readUTF(), input.readBoolean(), input.readUTF()));
-            }
-            return new Result(text, pages, checks);
+            return readResult(input);
         } finally {
             worker.destroyForcibly();
+        }
+    }
+
+    static Result readResult(DataInputStream input) throws IOException {
+        int pages = input.readInt();
+        if (pages == -1) throw new IllegalArgumentException("Use a résumé of at most two pages.");
+        if (pages < 0 || pages > 2) throw new IOException();
+        String text = input.readUTF();
+        if (text.length() > 20000 || text.isBlank()) throw new IOException();
+        int count = input.readUnsignedByte();
+        if (count > 16) throw new IOException();
+        List<ResumeChecklist.Check> checks = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            var check = new ResumeChecklist.Check(input.readUTF(), input.readBoolean(), input.readUTF());
+            if (check.label().length() > 100 || check.suggestion().length() > 500) throw new IOException();
+            checks.add(check);
+        }
+        return new Result(text, pages, checks);
+    }
+
+    static void writeResult(DataOutputStream output, Result result) throws IOException {
+        output.writeInt(result.pages());
+        if (result.pages() == -1) return;
+        output.writeUTF(result.text());
+        output.writeByte(result.checks().size());
+        for (var check : result.checks()) {
+            output.writeUTF(check.label());
+            output.writeBoolean(check.passed());
+            output.writeUTF(check.suggestion());
         }
     }
 
@@ -79,19 +107,9 @@ final class DocumentReader {
             byte[] bytes = input.readNBytes(LIMIT);
             if (bytes.length >= LIMIT) return;
             Result result = pdf ? pdf(bytes) : word(bytes);
-            if (result.pages() == -1) {
-                output.writeInt(-1);
-                return;
-            }
-            if (result.text().length() > 20000 || result.text().codePoints().noneMatch(Character::isLetter)) return;
-            output.writeInt(result.pages());
-            output.writeUTF(result.text());
-            output.writeByte(result.checks().size());
-            for (var check : result.checks()) {
-                output.writeUTF(check.label());
-                output.writeBoolean(check.passed());
-                output.writeUTF(check.suggestion());
-            }
+            if (result.pages() != -1 && (result.text().length() > 20000
+                    || result.text().codePoints().noneMatch(Character::isLetter))) return;
+            writeResult(output, result);
         } catch (Exception | StackOverflowError invalid) {
             // EOF tells the caller to show a generic message without leaking parser details.
         }
