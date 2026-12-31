@@ -13,18 +13,33 @@
   </form>
 </header>
 <main class="single"><p class="eyebrow" th:text="${layout.title}"></p><h1>Your details</h1>
-<p>Include the work that fits your role. You can enter any program or specialization.</p>
+<p>Choose a program to see related specializations and roles. Select Other to enter your own.</p>
 <form method="post" th:action="@{/preview}" th:object="${draft}">
   <input type="hidden" name="layout" th:value="${layout}">
   <p class="error" role="alert" th:if="${error}" th:text="${error}"></p>
   <div class="fields">
     <label>Full name<input required autocomplete="name" th:field="*{name}"></label>
     <label>College or university<input required th:field="*{college}"></label>
-    <label>Degree or program<input required th:field="*{program}" list="programs" placeholder="Select or type a program"></label>
-    <datalist id="programs"><option>B.Tech</option><option>M.Tech</option><option>MBA</option><option>MBBS</option><option>B.Sc.</option><option>B.A.</option><option>B.Com</option><option>LL.B.</option></datalist>
-    <label>Specialization (optional)<input th:field="*{specialization}" placeholder="e.g. Finance"></label>
+    <div class="choice">
+      <label for="program">Degree or program</label>
+      <input required th:field="*{program}" placeholder="Enter your program">
+    </div>
+    <div class="choice">
+      <label for="specialization">Specialization (optional)</label>
+      <input th:field="*{specialization}" placeholder="Enter your specialization">
+    </div>
   </div>
-  <label>Target role<input required th:field="*{role}" placeholder="e.g. Finance Intern"></label>
+  <div class="choice">
+    <label for="role">Target role</label>
+    <input required th:field="*{role}" placeholder="Enter your target role">
+  </div>
   <label>Projects or experience (optional)<textarea rows="4" th:field="*{experience}" placeholder="What did you do, and what was the outcome?"></textarea></label>
   <button class="action">Preview résumé →</button>
-</form></main></body></html>
+</form>
+</main>
+<script th:inline="javascript">
+  const programs = /*[[${programs}]]*/ {};
+</script>
+<script src="/programs.js"></script>
+</body>
+</html>

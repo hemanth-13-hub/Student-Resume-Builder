@@ -59,8 +59,18 @@ With the project database running and `SPRING_DATASOURCE_PASSWORD` set in your s
 1. **Start Java.** The JVM calls the main method in `ResumeApplication.java`. Spring Boot starts the local web server.
 2. **Browse.** When the browser requests `/`, the gallery method in `ResumeController.java` sends the available layouts to `gallery.html`. Selecting a template calls the JavaScript function `showTemplate`. It changes the sample's CSS class and updates the builder link.
 3. **Sign in.** For example, choosing Editorial makes the link point to `/builder?layout=EDITORIAL`. The rules in `WebSecurity.java` require sign-in. Spring then converts the layout parameter to a value in the Java `Layout` enum, which lists the supported templates.
-4. **Describe your work.** Enter your name, college, degree and target role. The program field accepts a suggestion or your own text. Specialization and experience are optional. For experience, describe your contribution to a project, placement or other activity.
+4. **Describe your work.** Enter your name and college, then choose a degree or program. Pick a specialization to narrow the role suggestions, or skip it to see all roles for your program. Choose **Other** to enter a custom value in any of the three menus. For experience, describe your contribution to a project, placement or other activity.
 5. **Preview.** Submitting the form sends a POST request to `/preview`. A hidden field carries the selected layout. Spring binds the student details to a Java `Draft` record. The controller checks required fields and passes the record to Thymeleaf, which places the values in `preview.html`. The preview uses the same layout styles as the homepage sample.
+
+## How course suggestions work
+
+Try choosing **B.Tech**, **Computer Science and Engineering (CSE)** and **Java Backend Intern**. Switch to **MBA** and the form clears the old specialization and role. Choosing **Finance** now suggests finance internships.
+
+You can also choose **MBBS**, skip specialization and select **Public Health Intern**. For a custom pathway, choose **Other** in each menu and enter **BFA**, **Animation** and **Storyboard Artist**.
+
+- [ProgramCatalog.java](src/main/java/edu/lastavengers/resume/ProgramCatalog.java) uses a Java map to associate programs with specializations. Each specialization has a list of example roles. Add a new suggestion here.
+- [ResumeController.java](src/main/java/edu/lastavengers/resume/ResumeController.java) passes the catalog and current draft to [builder.html](src/main/resources/templates/builder.html). Thymeleaf includes the catalog in the page.
+- [programs.js](src/main/resources/static/programs.js) updates the menus when a selection changes. It copies the selected or typed values into the form fields that Java reads for the preview.
 
 Saved drafts, exports, GitHub linking and role-based feedback are later milestones.
 

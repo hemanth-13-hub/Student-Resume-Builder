@@ -17,7 +17,11 @@ small { display: block; margin-top: .6rem; }
 .single > h1 { font-size: 3rem; }
 .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.2rem; }
 label { display: block; font-weight: 600; margin: .8rem 0; }
-input,textarea { width: 100%; padding: .65rem; background: #fffefa; border: 1px solid #859488; border-radius: 4px; font: inherit; color: inherit; margin-top: .25rem; }
+input, textarea, select { width: 100%; padding: .65rem; background: #fffefa; border: 1px solid #859488; border-radius: 4px; font: inherit; color: inherit; margin-top: .25rem; }
+.choice { min-width: 0; margin: .8rem 0; }
+.choice label { margin: 0; }
+.choice select:disabled { color: #596b62; background: #ecece4; }
+.choice select + input { margin-top: .55rem; }
 textarea { resize: vertical; }
 .experience { white-space: pre-wrap; }
 .error { color: #96372c; }

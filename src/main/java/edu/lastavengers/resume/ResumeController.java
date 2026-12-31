@@ -69,19 +69,24 @@ class ResumeController {
 
     @GetMapping("/builder")
     String builder(@RequestParam(defaultValue = "CLASSIC") Layout layout, Model model) {
+        return showBuilder(new Draft("", "", "", "", "", ""), layout, model);
+    }
+
+    private String showBuilder(Draft draft, Layout layout, Model model) {
+        model.addAttribute("draft", draft);
         model.addAttribute("layout", layout);
-        model.addAttribute("draft", new Draft("", "", "", "", "", ""));
+        model.addAttribute("programs", ProgramCatalog.suggestions());
         return "builder";
     }
 
     @PostMapping("/preview")
     String preview(@ModelAttribute("draft") Draft draft,
                    @RequestParam(defaultValue = "CLASSIC") Layout layout, Model model) {
-        model.addAttribute("layout", layout);
         if (!draft.complete()) {
             model.addAttribute("error", "Enter your name, college, program and target role.");
-            return "builder";
+            return showBuilder(draft, layout, model);
         }
+        model.addAttribute("layout", layout);
         return "preview";
     }
 }
