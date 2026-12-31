@@ -81,6 +81,20 @@
     </details>
     <details th:open="${!draft.filledRows(draft.projects).isEmpty()}">
       <summary>Projects</summary>
+      <div th:if="${accountsEnabled}" id="github-panel" hidden>
+        <strong>Import from GitHub</strong>
+        <p id="github-message" role="status"></p>
+        <button type="submit" form="github-connect" id="github-start" class="outline" hidden>Connect GitHub ↗</button>
+        <button type="button" id="github-retry" class="outline" hidden>Refresh</button>
+        <div id="github-choices" hidden>
+          <label>Public repository<select id="github-repo"></select></label>
+          <div class="repo-actions">
+            <button type="button" class="outline" id="github-review">Review project</button>
+            <button type="button" id="github-more" hidden>Load more</button>
+          </div>
+        </div>
+        <button type="button" id="github-disconnect" hidden>Disconnect GitHub</button>
+      </div>
       <div th:replace="~{entry-fields :: group('projects', ${draft.projects}, 'project', 'Project name', 'Tools or methods', 'Your contribution and results')}"></div>
     </details>
     <details th:open="${draft.present(draft.experience) or !draft.filledRows(draft.jobs).isEmpty()}">
@@ -113,10 +127,28 @@
     <div id="paper"><article th:replace="~{preview :: sheet}"></article></div>
   </aside>
 </main>
+<th:block th:if="${accountsEnabled}">
+  <!-- Only this separate form goes through authorization. The résumé stays in the editor. -->
+  <form id="github-connect" method="post" th:action="@{/github/connect}" target="_blank" rel="noopener noreferrer"></form>
+  <dialog id="project-review" aria-labelledby="review-heading">
+    <h2 id="review-heading">Review project</h2>
+    <p>Check the details and describe your own contribution. Only approved projects enter your résumé.</p>
+    <label>Project name<input id="review-name"></label>
+    <label>Tools or methods<input id="review-language"></label>
+    <label>Your contribution and results<textarea rows="3" id="review-description"></textarea></label>
+    <a id="review-link" target="_blank" rel="noopener noreferrer"></a>
+    <p role="alert" class="error" id="review-error"></p>
+    <div class="repo-actions">
+      <button class="action" id="review-add" type="button">Approve and add</button>
+      <button class="outline" id="review-cancel" type="button">Cancel</button>
+    </div>
+  </dialog>
+</th:block>
 <script th:inline="javascript">
   const programs = /*[[${programs}]]*/ {};
 </script>
 <script src="/programs.js"></script>
 <script src="/builder.js"></script>
+<script th:if="${accountsEnabled}" src="/github.js"></script>
 </body>
 </html>

@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>GitHub connection · Student Résumé Builder</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="home">
+<main class="auth">
+  <h1 th:text="${linkedLogin != null ? 'GitHub connected' : 'GitHub connection incomplete'}"></h1>
+  <p th:if="${linkedLogin != null}">Connected as <strong th:text="|@${linkedLogin}|"></strong>. Return to Projects to review your public repositories.</p>
+  <p th:unless="${linkedLogin != null}">Return to Projects to try again. You can still enter a project manually.</p>
+  <button class="action" onclick="window.close()">Close this tab</button>
+</main>
+</body>
+</html>

@@ -16,3 +16,9 @@ CREATE TABLE IF NOT EXISTS resume_drafts (
 );
 
 CREATE INDEX IF NOT EXISTS resume_drafts_by_owner ON resume_drafts (owner_id, updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS github_links (
+    owner_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    github_id BIGINT NOT NULL,
+    login TEXT NOT NULL
+);

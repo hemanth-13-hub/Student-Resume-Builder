@@ -99,7 +99,51 @@ You can also choose **MBBS**, skip specialization and select **Public Health Int
 - [ResumeController.java](src/main/java/edu/lastavengers/resume/ResumeController.java) passes the catalog and current draft to [builder.html](src/main/resources/templates/builder.html). Thymeleaf includes the catalog in the page.
 - [programs.js](src/main/resources/static/programs.js) updates the menus when a selection changes. It copies the selected or typed values into the form fields that Java reads for the preview.
 
-Exports, GitHub linking and role-based feedback are later milestones.
+## Import a public GitHub project
+
+Sign in with your student account, open **Projects** and choose **Connect GitHub**. Complete authorization in the new tab, then return to the editor. Select **Refresh** if necessary. The résumé form stays open during this step.
+
+1. Pick a public repository and choose **Review project**. **Load more** fetches the next page.
+2. Check the imported name, primary language and description. Describe what you personally contributed. The repository link is filled in automatically.
+3. Select **Approve and add** to put the project in the editor. **Cancel** leaves your résumé alone. Use **Save changes** or **Save draft** to persist the edit.
+
+GitHub verification applies to the connected account. It does not establish who wrote the code. Manual project entry remains available across all programs. **Disconnect GitHub** removes the stored link and leaves previously added projects intact. To revoke GitHub's authorization as well, visit [Authorized OAuth Apps](https://github.com/settings/applications).
+
+### Local GitHub setup for the app owner
+
+Use a dedicated [GitHub OAuth app](https://github.com/settings/applications/new). One registration serves the whole local installation. Students authorize it with their own accounts.
+
+| Setting | Local value |
+| --- | --- |
+| Application name | Student Resume Builder |
+| Homepage URL | `http://127.0.0.1:8080` |
+| Authorization callback URL | `http://127.0.0.1:8080/github/callback` |
+
+Set `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` in the server environment before starting the PostgreSQL profile. Keep the secret out of source files, browser JavaScript, chat and Git. For the dedicated Windows launcher, use the following PowerShell commands. Enter the client ID as the username and the client secret as the password in the local prompt.
+
+```powershell
+$oauth = Get-Credential -Message 'GitHub OAuth app client ID and client secret'
+try {
+    $env:GITHUB_CLIENT_ID = $oauth.UserName
+    $env:GITHUB_CLIENT_SECRET = $oauth.GetNetworkCredential().Password
+    powershell.exe -NoProfile -File "$env:LOCALAPPDATA\StudentResumeBuilder\Start-ResumeBuilder.ps1"
+} finally {
+    Remove-Item Env:GITHUB_CLIENT_ID, Env:GITHUB_CLIENT_SECRET -ErrorAction SilentlyContinue
+    Remove-Variable oauth
+}
+```
+
+Open the app with the same hostname used for the callback so the browser returns the correct session cookie. For a different installation, set `GITHUB_CALLBACK_URL` to the callback registered for that server and use HTTPS outside localhost. Without credentials the form still accepts manual project links.
+
+### Follow the Java code
+
+- [GitHubController.java](src/main/java/edu/lastavengers/resume/GitHubController.java) ties a one-time authorization request to the signed-in student. It rejects a mismatched or expired response. The `github_links` table stores the student ID, GitHub account ID and username.
+- [GitHubClient.java](src/main/java/edu/lastavengers/resume/GitHubClient.java) follows [GitHub's OAuth web flow](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps) with state and PKCE. It requests [public information only](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/scopes-for-oauth-apps). It uses the token for the account lookup and does not save it. Subsequent [public repository requests](https://docs.github.com/en/rest/repos/repos#list-repositories-for-a-user) are unauthenticated and subject to GitHub's rate limits. If a username changes, disconnect and reconnect.
+- [github.js](src/main/resources/static/github.js) opens the review dialog, checks for duplicate links and adds the approved project to an empty or new row. It does not send résumé fields to GitHub.
+
+With the test database configured, run `.\mvnw.cmd "-Dtest=GitHubFlowIT" test`. The test uses simulated GitHub responses and rolls back the sample accounts.
+
+Exports and role-based feedback are later milestones.
 
 ## License
 

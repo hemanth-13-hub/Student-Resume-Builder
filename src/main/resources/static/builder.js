@@ -51,15 +51,19 @@ function numberEntries(group) {
   });
 }
 
+function appendEntry(group) {
+  const row = group.querySelector('fieldset').cloneNode(true);
+  for (const field of row.querySelectorAll('[name]')) field.value = '';
+  group.querySelector('.add-entry').before(row);
+  numberEntries(group);
+  return row;
+}
+
 for (const group of form.querySelectorAll('.entries')) {
   const addButton = group.querySelector('.add-entry');
   numberEntries(group);
   addButton.addEventListener('click', () => {
-    const row = group.querySelector('fieldset').cloneNode(true);
-    for (const field of row.querySelectorAll('[name]')) field.value = '';
-    addButton.before(row);
-    numberEntries(group);
-    row.querySelector('input').focus();
+    appendEntry(group).querySelector('input').focus();
   });
   group.addEventListener('click', event => {
     if (!event.target.matches('.remove-entry')) return;
