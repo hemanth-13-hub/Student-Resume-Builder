@@ -1,45 +1,105 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Your details · Student Résumé Builder</title>
   <link rel="stylesheet" href="/style.css">
 </head>
-<body>
+<body class="workspace">
 <header th:fragment="studentHeader">
-  <a href="/" class="brand">Student Résumé Builder</a>
+  <a href="/" class="brand"><span class="logomark" aria-hidden="true"></span>Student Résumé Builder</a>
   <form method="post" th:action="@{/logout}">
     <button class="outline">Log out</button>
   </form>
 </header>
-<main class="single"><p class="eyebrow" th:text="${layout.title}"></p><h1>Your details</h1>
-<p>Choose a program to see related specializations and roles. Select Other to enter your own.</p>
-<form method="post" th:action="@{/preview}" th:object="${draft}">
-  <input type="hidden" name="layout" th:value="${layout}">
-  <p class="error" role="alert" th:if="${error}" th:text="${error}"></p>
-  <div class="fields">
-    <label>Full name<input required autocomplete="name" th:field="*{name}"></label>
-    <label>College or university<input required th:field="*{college}"></label>
-    <div class="choice">
-      <label for="program">Degree or program</label>
-      <input required th:field="*{program}" placeholder="Enter your program">
+<main class="editor">
+  <form id="details" method="post" th:action="@{/preview}" th:object="${draft}">
+    <input type="hidden" name="layout" th:value="${layout}">
+    <div class="editor-heading">
+      <h1>Your details</h1>
+      <a class="mobile-jump" href="#live">Live preview ↓</a>
     </div>
-    <div class="choice">
-      <label for="specialization">Specialization (optional)</label>
-      <input th:field="*{specialization}" placeholder="Enter your specialization">
+    <p class="hint">Only your name, college, program and target role are required.</p>
+    <p class="error" role="alert" th:if="${error}" th:text="${error}"></p>
+
+    <details open>
+      <summary>Personal details</summary>
+      <div class="fields">
+        <label>Full name<input required autocomplete="name" th:field="*{name}"></label>
+        <label>Email address<input type="email" autocomplete="email" th:field="*{email}"></label>
+        <label>Phone<input type="tel" autocomplete="tel" th:field="*{phone}"></label>
+        <label>City or location<input autocomplete="address-level2" th:field="*{location}"></label>
+        <label>LinkedIn<input type="url" placeholder="https://linkedin.com/in/…" th:field="*{linkedin}"></label>
+        <label>Portfolio<input type="url" placeholder="https://…" th:field="*{portfolio}"></label>
+      </div>
+    </details>
+
+    <details open>
+      <summary>Education &amp; target role</summary>
+      <label>College or university<input required th:field="*{college}"></label>
+      <div class="fields">
+        <div class="choice">
+          <label for="program">Degree or program</label>
+          <input required th:field="*{program}" placeholder="Enter your program">
+        </div>
+        <div class="choice">
+          <label for="specialization">Specialization (optional)</label>
+          <input th:field="*{specialization}" placeholder="Enter your specialization">
+        </div>
+        <label>Graduation year<input th:field="*{graduation}" placeholder="2027"></label>
+        <label>CGPA<input th:field="*{cgpa}" placeholder="8.5/10"></label>
+      </div>
+      <div class="choice">
+        <label for="role">Target role</label>
+        <input required th:field="*{role}" placeholder="Enter your target role">
+      </div>
+      <small>Choose Other to enter your own program, specialization or role.</small>
+    </details>
+
+    <details th:open="${!draft.filledRows(draft.education).isEmpty()}">
+      <summary>Earlier education</summary>
+      <div th:replace="~{entry-fields :: group('education', ${draft.education}, 'school', 'School or college', 'Qualification', 'Graduation year and grade')}"></div>
+    </details>
+    <details th:open="${draft.present(draft.technicalSkills) or draft.present(draft.softSkills)}">
+      <summary>Skills</summary>
+      <label>Technical skills<input th:field="*{technicalSkills}" placeholder="Java, SQL, Excel"></label>
+      <label>Soft skills<input th:field="*{softSkills}" placeholder="Teamwork, public speaking"></label>
+    </details>
+    <details th:open="${!draft.filledRows(draft.projects).isEmpty()}">
+      <summary>Projects</summary>
+      <div th:replace="~{entry-fields :: group('projects', ${draft.projects}, 'project', 'Project name', 'Tools or methods', 'Your contribution and results')}"></div>
+    </details>
+    <details th:open="${draft.present(draft.experience) or !draft.filledRows(draft.jobs).isEmpty()}">
+      <summary>Internships &amp; work experience</summary>
+      <label>Experience summary<textarea th:field="*{experience}" rows="2"></textarea></label>
+      <div th:replace="~{entry-fields :: group('jobs', ${draft.jobs}, 'position', 'Position', 'Organization and dates', 'Responsibilities and results')}"></div>
+    </details>
+    <details th:open="${!draft.filledRows(draft.certificates).isEmpty()}">
+      <summary>Certifications</summary>
+      <div th:replace="~{entry-fields :: group('certificates', ${draft.certificates}, 'certificate', 'Certificate name', 'Issuer and year', '')}"></div>
+    </details>
+    <details th:open="${draft.present(draft.achievements)}">
+      <summary>Achievements</summary>
+      <label>Awards and achievements<textarea rows="3" th:field="*{achievements}" placeholder="One achievement per line"></textarea></label>
+    </details>
+    <button class="action full-preview">Preview résumé →</button>
+  </form>
+
+  <aside id="live" aria-label="Live preview">
+    <div class="preview-heading">
+      <span class="eyebrow">Live preview</span>
+      <span th:text="${layout.title}"></span>
+      <a class="mobile-jump" href="#details">Edit ↑</a>
     </div>
-  </div>
-  <div class="choice">
-    <label for="role">Target role</label>
-    <input required th:field="*{role}" placeholder="Enter your target role">
-  </div>
-  <label>Projects or experience (optional)<textarea rows="4" th:field="*{experience}" placeholder="What did you do, and what was the outcome?"></textarea></label>
-  <button class="action">Preview résumé →</button>
-</form>
+    <p id="preview-status" role="status"></p>
+    <div id="paper"><article th:replace="~{preview :: sheet}"></article></div>
+  </aside>
 </main>
 <script th:inline="javascript">
   const programs = /*[[${programs}]]*/ {};
 </script>
 <script src="/programs.js"></script>
+<script src="/builder.js"></script>
 </body>
 </html>

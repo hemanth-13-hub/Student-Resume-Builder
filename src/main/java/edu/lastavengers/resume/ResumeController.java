@@ -1,14 +1,21 @@
 package edu.lastavengers.resume;
 
 import java.security.Principal;
+import java.util.Map;
 
 import jakarta.servlet.http.HttpSession;
+import jakarta.validation.Valid;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 
 @Controller
@@ -46,15 +53,9 @@ class ResumeController {
         }
     }
 
-    record Draft(String name, String college, String program, String specialization,
-                 String role, String experience) {
-        boolean complete() {
-            return present(name) && present(college) && present(program) && present(role);
-        }
-
-        private static boolean present(String value) {
-            return value != null && !value.isBlank();
-        }
+    @InitBinder("draft")
+    void bindDraft(WebDataBinder binder) {
+        binder.setDeclarativeBinding(true);
     }
 
     @GetMapping("/")
@@ -67,26 +68,38 @@ class ResumeController {
         return "gallery";
     }
 
-    @GetMapping("/builder")
-    String builder(@RequestParam(defaultValue = "CLASSIC") Layout layout, Model model) {
-        return showBuilder(new Draft("", "", "", "", "", ""), layout, model);
-    }
-
-    private String showBuilder(Draft draft, Layout layout, Model model) {
-        model.addAttribute("draft", draft);
+    @RequestMapping(path = "/builder", method = {RequestMethod.GET, RequestMethod.POST})
+    String builder(@ModelAttribute("draft") ResumeDraft draft,
+                   @RequestParam(defaultValue = "CLASSIC") Layout layout, Model model) {
         model.addAttribute("layout", layout);
         model.addAttribute("programs", ProgramCatalog.suggestions());
         return "builder";
     }
 
+    @PostMapping("/preview/live")
+    String livePreview(@ModelAttribute("draft") ResumeDraft draft,
+                       @RequestParam(defaultValue = "CLASSIC") Layout layout, Model model) {
+        model.addAttribute("layout", layout);
+        return "preview :: sheet";
+    }
+
     @PostMapping("/preview")
-    String preview(@ModelAttribute("draft") Draft draft,
+    String preview(@Valid @ModelAttribute("draft") ResumeDraft draft, BindingResult errors,
+                   @RequestParam Map<String, String> fields,
                    @RequestParam(defaultValue = "CLASSIC") Layout layout, Model model) {
         if (!draft.complete()) {
             model.addAttribute("error", "Enter your name, college, program and target role.");
-            return showBuilder(draft, layout, model);
+        } else if (errors.hasFieldErrors("email")) {
+            model.addAttribute("error", "Enter a valid contact email address.");
+        } else if (!draft.linksValid()) {
+            model.addAttribute("error", "Use complete links starting with https:// or http://.");
+        } else {
+            model.addAttribute("layout", layout);
+            // The edit form gets a fresh CSRF token from Spring Security.
+            fields.remove("_csrf");
+            model.addAttribute("fields", fields);
+            return "preview";
         }
-        model.addAttribute("layout", layout);
-        return "preview";
+        return builder(draft, layout, model);
     }
 }

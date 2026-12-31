@@ -1,0 +1,25 @@
+<div xmlns:th="http://www.thymeleaf.org"
+     th:fragment="group(key, rows, item, titleLabel, subtitleLabel, descriptionLabel)"
+     class="entries" th:attr="data-item=${item}">
+  <fieldset th:each="row, status : ${rows}" th:with="prefix=|${key}[${status.index}]|">
+    <legend th:text="|${item} ${status.count}|"></legend>
+    <label>
+      <span th:text="${titleLabel}"></span>
+      <input th:name="|${prefix}.title|" th:value="${row.title}">
+    </label>
+    <label>
+      <span th:text="${subtitleLabel}"></span>
+      <input th:name="|${prefix}.subtitle|" th:value="${row.subtitle}">
+    </label>
+    <label th:if="${!descriptionLabel.isEmpty()}">
+      <span th:text="${descriptionLabel}"></span>
+      <textarea rows="3" th:name="|${prefix}.description|" th:text="${row.description}"></textarea>
+    </label>
+    <label th:if="${key == 'projects' or key == 'certificates'}">
+      <span th:text="${key == 'projects' ? 'Project link' : 'Certificate link'}"></span>
+      <input type="url" placeholder="https://…" th:name="|${prefix}.link|" th:value="${row.link}">
+    </label>
+    <button type="button" class="remove-entry" th:text="|Remove ${item}|"></button>
+  </fieldset>
+  <button type="button" class="add-entry" th:text="|+ Add another ${item}|"></button>
+</div>

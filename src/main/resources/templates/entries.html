@@ -1,0 +1,9 @@
+<div xmlns:th="http://www.thymeleaf.org" th:fragment="list(items)">
+  <div class="resume-entry" th:each="item : ${items}">
+    <strong th:if="${draft.present(item.title)}" th:text="${item.title}"></strong>
+    <p th:if="${draft.present(item.subtitle)}" th:text="${item.subtitle}"></p>
+    <p class="experience" th:if="${draft.present(item.description)}" th:text="${item.description}"></p>
+    <a th:if="${draft.validLink(item.link)}" th:href="${item.link}" th:text="${item.link}"
+       target="_blank" rel="noopener noreferrer"></a>
+  </div>
+</div>

@@ -1,6 +1,6 @@
 # Student Résumé Builder
 
-A Java web project by Last Avengers at Aditya University. Visitors can compare Academic Classic, Modern Minimal and Editorial. Students can register with an email address and preview a résumé in their chosen layout. PostgreSQL stores student accounts. Résumé details last only for the preview request.
+A Java web project by Last Avengers at Aditya University. Visitors can compare Academic Classic, Modern Minimal and Editorial. After signing in, students can build a résumé and see a live preview in their chosen layout. PostgreSQL stores student accounts. Résumés are unsaved, so leaving the editor or closing the tab can lose your work.
 
 ## Run the Windows demo without a database
 
@@ -59,8 +59,18 @@ With the project database running and `SPRING_DATASOURCE_PASSWORD` set in your s
 1. **Start Java.** The JVM calls the main method in `ResumeApplication.java`. Spring Boot starts the local web server.
 2. **Browse.** When the browser requests `/`, the gallery method in `ResumeController.java` sends the available layouts to `gallery.html`. Selecting a template calls the JavaScript function `showTemplate`. It changes the sample's CSS class and updates the builder link.
 3. **Sign in.** For example, choosing Editorial makes the link point to `/builder?layout=EDITORIAL`. The rules in `WebSecurity.java` require sign-in. Spring then converts the layout parameter to a value in the Java `Layout` enum, which lists the supported templates.
-4. **Describe your work.** Enter your name and college, then choose a degree or program. Pick a specialization to narrow the role suggestions, or skip it to see all roles for your program. Choose **Other** to enter a custom value in any of the three menus. For experience, describe your contribution to a project, placement or other activity.
-5. **Preview.** Submitting the form sends a POST request to `/preview`. A hidden field carries the selected layout. Spring binds the student details to a Java `Draft` record. The controller checks required fields and passes the record to Thymeleaf, which places the values in `preview.html`. The preview uses the same layout styles as the homepage sample.
+4. **Enter the basics.** Name, college, degree or program and target role are required for the full preview. Pick a specialization to narrow the role suggestions, or skip it to see all roles for your program. Choose **Other** to enter a custom value in any menu.
+5. **Add experience.** Open **Projects**, describe your contribution and paste a project link if you have one. Use **Add another project** for a second entry. You can also add earlier education, CGPA, skills, jobs, internships, certificates, achievements, contact details and profile links. Empty sections disappear from the résumé.
+6. **Review and edit.** The live preview sits beside the form on desktop. On a phone, use **Live preview ↓** to jump to it. Select **Preview résumé** to check the complete page, then **Edit details** to return with your entries and template intact.
+
+## How a project reaches the preview
+
+1. [entry-fields.html](src/main/resources/templates/entry-fields.html) names the first project field `projects[0].title`. Java lists start at index zero, so the next project uses `projects[1].title`. Removing a row causes [builder.js](src/main/resources/static/builder.js) to renumber the remaining fields.
+2. After a 300 millisecond pause in typing, the browser sends the current form to `POST /preview/live`. Spring groups the indexed fields into a `List<Entry>` inside [ResumeDraft.java](src/main/java/edu/lastavengers/resume/ResumeDraft.java). A Java record groups related values, such as a project's title, tools, description and link.
+3. [ResumeController.java](src/main/java/edu/lastavengers/resume/ResumeController.java) returns just the résumé section of [preview.html](src/main/resources/templates/preview.html). Thymeleaf escapes the text and shows clickable links only for valid HTTP or HTTPS URLs. Both preview routes require a signed-in session and a CSRF token.
+4. The full preview sends the same fields to `POST /preview`. Java checks the required fields, email and links. The **Edit details** form posts the values back to `/builder` so they stay out of the URL. This does not save a draft.
+
+Run `.\mvnw.cmd test` to check the preview without PostgreSQL. [ResumePreviewTest.java](src/test/java/edu/lastavengers/resume/ResumePreviewTest.java) covers access, partial drafts, multiple projects, escaped text and invalid links.
 
 ## How course suggestions work
 

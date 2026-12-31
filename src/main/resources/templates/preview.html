@@ -1,14 +1,60 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Your preview · Student Résumé Builder</title>
   <link rel="stylesheet" href="/style.css">
 </head>
-<body>
+<body class="workspace">
 <header th:replace="~{builder :: studentHeader}"></header>
-<main class="single"><p class="eyebrow" th:text="|${layout.title} / Preview|"></p>
-<article class="sheet" th:classappend="${layout.name()}"><h1 th:text="${draft.name}"></h1><p class="role" th:text="${draft.role}"></p>
-<h3>Education</h3><strong th:text="${draft.college}"></strong><p><span th:text="${draft.program}"></span><span th:if="${!#strings.isEmpty(#strings.trim(draft.specialization))}" th:text="| · ${draft.specialization}|"></span></p>
-<section th:if="${!#strings.isEmpty(#strings.trim(draft.experience))}"><h3>Projects &amp; experience</h3><p class="experience" th:text="${draft.experience}"></p></section>
-</article><p>Use your browser’s Back button to edit your details.</p></main></body></html>
+<main class="single">
+  <div class="preview-heading">
+    <span class="eyebrow" th:text="|${layout.title} / Preview|"></span>
+    <form method="post" th:action="@{/builder}">
+      <input th:each="field : ${fields}" type="hidden" th:name="${field.key}" th:value="${field.value}">
+      <button class="outline">Edit details</button>
+    </form>
+  </div>
+  <article th:fragment="sheet" class="sheet" th:classappend="${layout.name()}"
+           th:with="schools=${draft.filledRows(draft.education)}, projects=${draft.filledRows(draft.projects)},
+                    jobs=${draft.filledRows(draft.jobs)}, certificates=${draft.filledRows(draft.certificates)}">
+    <h1 th:text="${draft.present(draft.name) ? draft.name : 'Your name'}"></h1>
+    <p class="role" th:text="${draft.present(draft.role) ? draft.role : 'Target role'}"></p>
+    <div class="contact">
+      <span th:if="${draft.present(draft.email)}" th:text="${draft.email}"></span>
+      <span th:if="${draft.present(draft.phone)}" th:text="${draft.phone}"></span>
+      <span th:if="${draft.present(draft.location)}" th:text="${draft.location}"></span>
+      <a th:if="${draft.validLink(draft.linkedin)}" th:href="${draft.linkedin}" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+      <a th:if="${draft.validLink(draft.portfolio)}" th:href="${draft.portfolio}" target="_blank" rel="noopener noreferrer">Portfolio</a>
+    </div>
+    <h3>Education</h3>
+    <strong th:text="${draft.present(draft.college) ? draft.college : 'College or university'}"></strong>
+    <p th:text="${draft.educationLine()}"></p>
+    <div th:replace="~{entries :: list(${schools})}"></div>
+    <section th:if="${draft.present(draft.technicalSkills) or draft.present(draft.softSkills)}">
+      <h3>Skills</h3>
+      <p th:if="${draft.present(draft.technicalSkills)}"><strong>Technical skills</strong> · <span th:text="${draft.technicalSkills}"></span></p>
+      <p th:if="${draft.present(draft.softSkills)}"><strong>Soft skills</strong> · <span th:text="${draft.softSkills}"></span></p>
+    </section>
+    <section th:unless="${projects.isEmpty()}">
+      <h3>Projects</h3>
+      <div th:replace="~{entries :: list(${projects})}"></div>
+    </section>
+    <section th:if="${draft.present(draft.experience) or !jobs.isEmpty()}">
+      <h3>Experience</h3>
+      <p class="experience" th:if="${draft.present(draft.experience)}" th:text="${draft.experience}"></p>
+      <div th:replace="~{entries :: list(${jobs})}"></div>
+    </section>
+    <section th:unless="${certificates.isEmpty()}">
+      <h3>Certifications</h3>
+      <div th:replace="~{entries :: list(${certificates})}"></div>
+    </section>
+    <section th:if="${draft.present(draft.achievements)}">
+      <h3>Achievements</h3>
+      <p class="experience" th:text="${draft.achievements}"></p>
+    </section>
+  </article>
+</main>
+</body>
+</html>
