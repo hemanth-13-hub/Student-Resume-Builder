@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ATS checklist · Student Résumé Builder</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="workspace">
+<header th:replace="~{builder :: studentHeader}"></header>
+<main class="single scoring">
+  <p class="eyebrow">Private résumé check</p>
+  <h1 th:text="${score == null ? 'Check ATS score' : 'Checklist score · ' + score + '/100'}"></h1>
+  <p class="hint">This estimate gives equal weight to each text check. It cannot predict an employer’s decision or assess formatting.</p>
+  <form th:if="${score == null}" method="post" th:action="@{/score}">
+    <p class="error" role="alert" th:if="${error}" th:text="${error}"></p>
+    <label>Target role<input name="role" required maxlength="150"></label>
+    <label>Paste your résumé text<textarea name="resume" required rows="10" maxlength="20000"></textarea></label>
+    <p class="hint">This check does not save your text or publish your résumé.</p>
+    <button class="action">Check ATS score</button>
+  </form>
+  <section th:if="${score != null}">
+    <h2 th:text="${role}"></h2>
+    <ul>
+      <li th:each="check : ${checks}">
+        <strong th:text="${check.label}"></strong> · <span th:text="${check.passed ? 'Found' : check.suggestion}"></span>
+      </li>
+    </ul>
+    <a href="/score">Check another résumé</a>
+    <section class="permission-box">
+      <h2>May we display a copy of your résumé in our public gallery?</h2>
+      <p>Anyone could view or copy the example. Your score stays private. Your choice won’t affect your score or access to the builder.</p>
+      <div id="choice">
+        <div class="actions">
+          <button class="outline" type="button" id="decline">No, keep private</button>
+          <button class="outline" type="button" id="prepare">Review a copy first</button>
+        </div>
+        <form hidden id="permission" method="post" th:action="@{/score/permission}">
+          <label>Copy for public display
+            <textarea name="copy" required rows="8" maxlength="20000" aria-describedby="privacy"></textarea>
+          </label>
+          <p id="privacy">Paste only what you want others to see. Remove names, contact details, links, IDs and confidential information. Review the exact text above.</p>
+          <p>Permission applies only to this copy. You can withdraw it under My résumés → Manage gallery permissions.</p>
+          <input type="hidden" name="ticket" th:value="${ticket}">
+          <label><input type="checkbox" required name="approve" value="true"> I give permission to display this exact copy publicly after review.</label>
+          <button class="action">Submit copy for review</button>
+        </form>
+      </div>
+      <p role="status" id="decision"></p>
+    </section>
+    <script>
+      const permission = document.getElementById('permission');
+      document.getElementById('prepare').onclick = () => {
+        permission.hidden = false;
+        permission.elements.copy.focus();
+      };
+      document.getElementById('decline').onclick = () => {
+        permission.reset();
+        document.getElementById('choice').remove();
+        document.getElementById('decision').textContent = 'No copy was submitted. Your results are still available above.';
+      };
+    </script>
+  </section>
+</main>
+</body>
+</html>

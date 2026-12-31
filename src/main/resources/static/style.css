@@ -244,6 +244,14 @@ dialog form { display: inline; }
 #project-review label { font-size: .9rem; }
 #project-review input, #project-review textarea { font-weight: 400; }
 #review-link { color: inherit; overflow-wrap: anywhere; font-size: .9rem; }
+.scoring { overflow-wrap: anywhere; }
+.scoring a { color: inherit; }
+.scoring li { margin-bottom: .6rem; }
+.scoring textarea { font-weight: 400; }
+.permission-box { margin-top: 2rem; background: white; padding: clamp(1rem, 4vw, 2rem); border-radius: 10px; }
+.permission-box h2 { font-size: 1.7rem; }
+.permission-box input[type="checkbox"] { width: auto; accent-color: #214e3f; }
+.permission-box .actions { flex-wrap: wrap; }
 @media (max-width: 900px) {
   .editor { grid-template-columns: minmax(0, 1fr); width: min(90%, 640px); gap: 2rem; }
   .mobile-jump { display: inline; }

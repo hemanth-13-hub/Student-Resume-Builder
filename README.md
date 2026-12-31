@@ -143,7 +143,17 @@ Open the app with the same hostname used for the callback so the browser returns
 
 With the test database configured, run `.\mvnw.cmd "-Dtest=GitHubFlowIT" test`. The test uses simulated GitHub responses and rolls back the sample accounts.
 
-Exports and role-based feedback are later milestones.
+## Private score checks and gallery permission
+
+With PostgreSQL enabled, sign in and select **Check ATS score** on the homepage to paste an existing résumé, or use the same button on the full preview to check the generated text. The result is an equal-weight checklist for email, education, skills, practical experience and, when available, a target-role keyword outside the exact role title. It measures text matches only. It cannot predict a hiring decision or assess document formatting.
+
+The score appears before the sharing question. Choosing **No, keep private** or leaving the page submits nothing for display. Checking a score does not save the checked text or score in the gallery. The sample on the homepage is fictional.
+
+To opt in, choose **Review a copy first**, paste a separate copy with identifying or confidential information removed, review the text, check the permission box and submit. Redaction is manual. The permission covers only that submitted text. Editing or deleting a draft does not change the separate review copy.
+
+[ScoreController.java](src/main/java/edu/lastavengers/resume/ScoreController.java) stores the approved copy, student account ID and timestamp in a private review queue. No student submissions are published automatically. Only the most recent score check in the session can submit a copy. Use **My résumés → Manage gallery permissions** to withdraw permission and delete the review copy.
+
+File uploads, exports, more detailed role feedback and publication of reviewed examples are later milestones.
 
 ## License
 

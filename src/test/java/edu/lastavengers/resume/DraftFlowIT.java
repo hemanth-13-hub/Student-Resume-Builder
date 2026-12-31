@@ -27,6 +27,51 @@ class DraftFlowIT {
     @Autowired UserRepository users;
     @Autowired PasswordEncoder encoder;
     @Autowired DraftRepository drafts;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
+
+    @Test
+    void scoringIsPrivateAndOnlyAnApprovedCopyCanBeRetained() throws Exception {
+        var owner = student();
+        String email = owner.getEmail();
+        var session = new org.springframework.mock.web.MockHttpSession();
+        mvc.perform(get("/score")).andExpect(status().is3xxRedirection());
+        mvc.perform(get("/score").with(user(email)))
+            .andExpect(content().string(not(containsString("No, keep private"))));
+        mvc.perform(post("/preview").with(user(email)).with(csrf()).param("name", "Sam")
+                .param("college", "University").param("program", "MBA").param("role", "Finance Intern"))
+            .andExpect(content().string(containsString("action=\"/score\"")));
+        var result = mvc.perform(post("/score").session(session).with(user(email)).with(csrf())
+                .param("role", "Finance Intern").param("resume", "private@example.org Education Skills Projects Finance"))
+            .andExpect(model().attribute("score", 100L))
+            .andExpect(content().string(containsString("No, keep private")))
+            .andExpect(content().string(not(containsString("private@example.org")))).andReturn();
+        String ticket = (String) result.getModelAndView().getModel().get("ticket");
+        String copy = "Example project <budget>";
+        mvc.perform(post("/score/permission").session(session).with(user(email)).with(csrf())
+                .param("ticket", ticket).param("copy", copy)).andExpect(status().isBadRequest());
+        mvc.perform(post("/score/permission").session(session).with(user(email))
+                .param("ticket", ticket).param("copy", copy).param("approve", "true")).andExpect(status().isForbidden());
+        mvc.perform(get("/permissions").with(user(email)))
+            .andExpect(content().string(containsString("no pending gallery copies")));
+        mvc.perform(post("/score/permission").session(session).with(user(email)).with(csrf())
+                .param("ticket", ticket).param("copy", copy).param("approve", "true"))
+            .andExpect(redirectedUrl("/permissions"));
+        mvc.perform(post("/score/permission").session(session).with(user(email)).with(csrf())
+                .param("ticket", ticket).param("copy", copy).param("approve", "true"))
+            .andExpect(status().isConflict());
+        mvc.perform(get("/permissions").with(user(email)))
+            .andExpect(content().string(containsString("Example project &lt;budget&gt;")));
+        mvc.perform(get("/")).andExpect(content().string(not(containsString("Example project"))));
+        String other = student().getEmail();
+        mvc.perform(get("/permissions").with(user(other)))
+            .andExpect(content().string(not(containsString("Example project"))));
+        long id = jdbc.queryForObject("SELECT id FROM gallery_permissions WHERE owner_id = ?", Long.class, owner.getId());
+        String withdraw = "/permissions/" + id + "/withdraw";
+        mvc.perform(post(withdraw).with(user(other)).with(csrf())).andExpect(status().isNotFound());
+        mvc.perform(post(withdraw).with(user(email)).with(csrf())).andExpect(redirectedUrl("/permissions"));
+        mvc.perform(get("/permissions").with(user(email)))
+            .andExpect(content().string(containsString("no pending gallery copies")));
+    }
 
     private UserAccount student() {
         return users.saveAndFlush(new UserAccount(UUID.randomUUID() + "@example.org",

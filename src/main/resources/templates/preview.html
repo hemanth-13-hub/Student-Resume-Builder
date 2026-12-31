@@ -16,6 +16,13 @@
       <button class="outline">Edit details</button>
     </form>
   </div>
+  <form th:if="${accountsEnabled}" method="post" th:action="@{/score}" target="_blank" rel="noopener"
+        onsubmit="this.elements.resume.value = document.querySelector('article.sheet').innerText">
+    <input type="hidden" name="role" th:value="${draft.role}">
+    <input type="hidden" name="resume">
+    <button class="action">Check ATS score ↗</button>
+    <p class="hint">Opens a private checklist in a new tab.</p>
+  </form>
   <article th:fragment="sheet" class="sheet" th:classappend="${layout.name()}"
            th:with="schools=${draft.filledRows(draft.education)}, projects=${draft.filledRows(draft.projects)},
                     jobs=${draft.filledRows(draft.jobs)}, certificates=${draft.filledRows(draft.certificates)}">

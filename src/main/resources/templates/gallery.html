@@ -30,10 +30,11 @@
       <p>Choose a template and turn your coursework, projects and experience into a résumé for your next opportunity.</p>
       <div class="actions">
         <a class="action builder-link" th:href="@{/builder(layout=${layout})}">Build my résumé <span aria-hidden="true">→</span></a>
-        <button class="outline" data-dialog="checker">Check ATS score</button>
+        <a th:if="${accountsEnabled}" class="outline" href="/score">Check ATS score</a>
+        <button th:unless="${accountsEnabled}" class="outline" data-dialog="checker">Check ATS score</button>
       </div>
       <small th:unless="${accountsEnabled}">Local demo · Start with PostgreSQL to register.</small>
-      <small th:if="${accountsEnabled}">ATS scoring is coming soon.</small>
+      <small th:if="${accountsEnabled}">Check a résumé privately with a text-based checklist.</small>
     </section>
 
     <section id="templates" aria-label="Résumé templates" tabindex="-1">
@@ -84,9 +85,9 @@
   <a class="action builder-link" th:href="@{/builder(layout=${layout})}">Log in</a>
   <form method="dialog"><button class="outline">Close</button></form>
 </dialog>
-<dialog id="checker" aria-labelledby="checker-title">
-  <h2 id="checker-title">ATS scoring is coming soon</h2>
-  <p>For now, check your résumé against the job description. For each required skill you have, include an example of how you used it.</p>
+<dialog th:unless="${accountsEnabled}" id="checker" aria-labelledby="checker-title">
+  <h2 id="checker-title">Start the account version</h2>
+  <p>Run with PostgreSQL and sign in to check a résumé.</p>
   <form method="dialog"><button class="outline">Close</button></form>
 </dialog>
 <script>

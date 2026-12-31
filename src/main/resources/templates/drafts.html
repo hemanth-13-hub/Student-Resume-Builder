@@ -13,6 +13,7 @@
     <h1>My résumés</h1>
     <a class="action" href="/#templates">+ New résumé</a>
   </div>
+  <p><a href="/permissions">Manage gallery permissions</a></p>
   <p role="status" th:if="${deleted}">Draft deleted.</p>
   <p class="hint" th:if="${drafts.isEmpty()}">No drafts yet. Choose a template, enter your details and select Save draft.</p>
   <ul class="draft-list" th:unless="${drafts.isEmpty()}">
