@@ -1,0 +1,9 @@
+[Unit]
+Description=Daily Student Resume Builder backup
+
+[Timer]
+OnCalendar=*-*-* 02:00:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

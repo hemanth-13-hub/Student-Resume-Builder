@@ -48,7 +48,7 @@ powershell.exe -NoProfile -File "$env:LOCALAPPDATA\StudentResumeBuilder\Start-Re
 
 Open <http://127.0.0.1:8080>, choose a template and select **Register**. Enter an email address and a nonblank password. Registration accepts even one character, up to the [bcrypt limit of 72 UTF-8 bytes](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html#bcrypt). Choose a long, unique password for any account containing real data. The form checks email syntax. For inbox verification and password reset, see the optional delivery profile below. After registration, log in with the same email and password. The homepage opens with your selected template. Select **Build my résumé** when you are ready. Use **Log out** to end the session.
 
-Before a public rollout, review this permissive local password policy against [NIST password guidance](https://pages.nist.gov/800-63-4/sp800-63b.html#passwordver). A one-character password is easy to guess.
+The private demo accepts short passwords. The production profile requires at least 15 characters for password-only sign-in, following [NIST length guidance](https://pages.nist.gov/800-63-4/sp800-63b.html#passwordver). Use account recovery to replace a short password.
 
 For a separate installation, create a dedicated database named `student_resume_builder` with `resume_app` as its owner. This login needs permission to create tables and indexes. The default connection uses `127.0.0.1:55432`. Set `SPRING_DATASOURCE_URL` to your JDBC URL if your server uses another address or port. To start the app with your own password in PowerShell, run the following commands.
 
@@ -226,9 +226,9 @@ In delivery mode students request a code at registration and choose a password a
 
 The [CI workflow](.github/workflows/test.yml) uses an isolated PostgreSQL service and a mock inbox. For the same test suite locally, set the database environment variables for a disposable PostgreSQL database and run `.\mvnw.cmd "-Dtest=*Test,*IT" package` with JDK 25. No live mail or GitHub account is needed for these tests.
 
-### Before hosting publicly
+### Production deployment
 
-Keep this build local until the operator has reviewed the permissive password policy, verified reader isolation on the host, configured HTTPS and secure cookies, tested backups and set up mail. Account requests have an in-memory limit of 15 per address per action per minute. Configure proxy limits for shared hosting and use a shared session store before scaling beyond one instance. Configure the deployed GitHub callback separately. No reviewer is assigned automatically.
+Follow the [deployment and recovery guide](ops/README.md) for the separate production stack. It adds HTTPS, secure session cookies, mandatory email verification, production password checks and encrypted backup tools. The [private deployment test](.github/check-production.sh) uses a disposable inbox, a local certificate authority and fictional credentials. It checks the GitHub authorization URL without connecting a real account. Publishing the repository does not deploy a server.
 
 ## License
 

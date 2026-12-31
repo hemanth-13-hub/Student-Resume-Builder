@@ -21,6 +21,9 @@ cleanup() {
   docker compose down --volumes
 }
 docker compose config -q
+bash ops/site.sh check
+for script in ops/*.sh; do bash -n "$script"; done
+systemd-analyze calendar '*-*-* 02:00:00 UTC' >/dev/null
 trap cleanup EXIT
 docker compose up --build -d --wait
 test -z "$(docker port "$(docker compose ps -q app)")"

@@ -1,0 +1,11 @@
+[Unit]
+Description=Encrypted Student Resume Builder database backup
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/student-resume-builder
+EnvironmentFile=/etc/student-resume-builder/site.env
+ExecStart=/usr/bin/bash ops/site.sh backup
+UMask=0077
