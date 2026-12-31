@@ -145,13 +145,9 @@ final class DocumentReader {
         try (var doc = new XWPFDocument(new ByteArrayInputStream(bytes))) {
             if (!doc.getPackagePart().getContentType().equals(
                     "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml")) throw new IOException();
-            StringJoiner text = new StringJoiner("\n");
-            for (var p : doc.getParagraphs()) {
-                String prefix = "bullet".equals(p.getNumFmt()) ? "• " : "";
-                text.add(prefix + p.getText());
-            }
             String xml = doc.getDocument().xmlText();
             List<ResumeChecklist.Check> checks = new ArrayList<>();
+            String text = WordFormatting.extract(doc, checks);
             var section = doc.getDocument().getBody().getSectPr();
             if (section != null && section.isSetPgMar()) {
                 var margins = section.getPgMar();
@@ -172,7 +168,7 @@ final class DocumentReader {
             checks.add(new ResumeChecklist.Check("Borders and shading", !Pattern.compile(":(pBdr|pgBorders|shd)\\b").matcher(xml).find(),
                 "Remove borders and shading."));
             // A Word document reflows with the installed fonts and printer. Do not trust cached page counts.
-            return new Result(text.toString(), 0, checks);
+            return new Result(text, 0, checks);
         }
     }
 }

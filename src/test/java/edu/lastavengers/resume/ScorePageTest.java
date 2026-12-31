@@ -118,10 +118,15 @@ class ScorePageTest {
             var error = assertThrows(IllegalArgumentException.class,
                 () -> DocumentReader.read(file, "missing-reader-" + java.util.UUID.randomUUID()));
             assertTrue(error.getMessage().contains("reader is unavailable"));
-            mvc.perform(multipart("/score").file(file).with(user("student")).with(csrf()).param("role", "Finance Intern"))
+            var response = mvc.perform(multipart("/score").file(file).with(user("student")).with(csrf()).param("role", "Finance Intern"))
                 .andExpect(model().attributeExists("score", "ticket"))
                 .andExpect(content().string(not(containsString("Private Student"))))
                 .andExpect(content().string(containsString("No, keep private")));
+            if (format.equals("docx")) {
+                for (String label : new String[]{"Explicit fonts", "Section heading size", "Section body size", "Line spacing"}) {
+                    response.andExpect(content().string(containsString(label)));
+                }
+            }
         }
     }
 

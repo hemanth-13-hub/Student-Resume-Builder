@@ -34,7 +34,7 @@
     <a th:if="${reviewText != null}" href="#review-copy">Review edits and download ↓</a>
     <p class="hint"><span th:text="${passed}"></span> of <span th:text="${#lists.size(checks)}"></span> automated checks passed. Review the suggestions before making any edits.</p>
     <p th:unless="${jobTerms}" class="hint">Job-specific skill matching was skipped. Add terms from the posting when checking again.</p>
-    <p th:if="${wordFile}" class="hint">Word analysis reads main-body paragraphs. Check the final page count in Word.</p>
+    <p th:if="${wordFile}" class="hint">Word analysis reads main-body paragraphs. Typography checks cover directly set values only. Check inherited styles, fixed line heights and the final page count in Word.</p>
     <ul>
       <li th:each="check : ${checks}">
         <strong th:text="${check.label}"></strong> · <span th:text="${check.passed ? 'Passed' : check.suggestion}"></span>

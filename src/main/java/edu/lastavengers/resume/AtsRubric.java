@@ -16,6 +16,10 @@ final class AtsRubric {
     private static final String MONTH = "(?:January|February|March|April|May|June|July|August|September|October|November|December)";
     private static final Pattern DATE = Pattern.compile("(?i)\\b(?:(0[1-9]|1[0-2])/|(" + MONTH + ") )?((?:19|20)\\d{2})\\b");
 
+    static boolean isSectionHeading(String text) {
+        return HEADING.matcher(text).matches() || text.equalsIgnoreCase("Achievements");
+    }
+
     static List<Check> assess(String text, String role, String hard, String soft,
                               boolean experienced, DocumentReader.Result file) {
         var checks = new ArrayList<Check>();
