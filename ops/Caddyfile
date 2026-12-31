@@ -1,0 +1,15 @@
+{$RESUME_DOMAIN} {
+    header {
+        Strict-Transport-Security "max-age=31536000"
+        Referrer-Policy "no-referrer"
+        -Server
+    }
+    request_body {
+        max_size 3MB
+    }
+    reverse_proxy app:8080 {
+        header_up -Forwarded
+        header_up -X-Forwarded-Prefix
+        header_up -X-Forwarded-Port
+    }
+}

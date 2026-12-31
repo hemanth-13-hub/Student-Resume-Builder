@@ -1,0 +1,44 @@
+services:
+  db:
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: resume_admin
+      POSTGRES_PASSWORD: ${DB_ADMIN_PASSWORD:?Set a separate database administrator password}
+      APP_PASSWORD: ${DB_PASSWORD:?Set the application database password}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U resume_admin -d student_resume_builder"]
+    volumes:
+      - production-db:/var/lib/postgresql/data
+      - ./ops/init.sql:/docker-entrypoint-initdb.d/01-roles.sql:ro
+  app:
+    ports: !reset []
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres,delivery,production
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${RESUME_DATABASE:-student_resume_builder}
+      RESUME_DOMAIN: ${RESUME_DOMAIN:?Set the bare site hostname}
+      MAIL_FROM: ${MAIL_FROM:?Set the verified sender}
+      SMTP_HOST: ${SMTP_HOST:?Set the STARTTLS mail host}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:?Set the SMTP username}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:?Set the SMTP password}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:?Set the GitHub OAuth client ID}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:?Set the GitHub OAuth client secret}
+    restart: unless-stopped
+  reader:
+    restart: unless-stopped
+  edge:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      RESUME_DOMAIN: ${RESUME_DOMAIN:?Set the bare site hostname}
+    ports:
+      - "${RESUME_BIND:-127.0.0.1}:80:80"
+      - "${RESUME_BIND:-127.0.0.1}:443:443"
+    volumes:
+      - ./ops/Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+    depends_on:
+      - app
+volumes:
+  production-db:
+  certificates:

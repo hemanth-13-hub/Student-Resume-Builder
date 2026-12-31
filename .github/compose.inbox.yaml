@@ -1,0 +1,18 @@
+services:
+  inbox:
+    image: axllent/mailpit:v1.27
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "true"
+      MP_SMTP_REQUIRE_STARTTLS: "true"
+      MP_SMTP_TLS_CERT: /cert.pem
+      MP_SMTP_TLS_KEY: /key.pem
+    volumes:
+      - ${TEST_DIR}/cert.pem:/cert.pem:ro
+      - ${TEST_DIR}/key.pem:/key.pem:ro
+    ports:
+      - "127.0.0.1:8025:8025"
+  app:
+    environment:
+      JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/smtp.p12 -Djavax.net.ssl.trustStorePassword=changeit
+    volumes:
+      - ${TEST_DIR}/smtp.p12:/smtp.p12:ro

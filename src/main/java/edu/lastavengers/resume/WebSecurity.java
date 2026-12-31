@@ -28,8 +28,9 @@ class WebSecurity {
 
     @Bean
     @Profile("postgres")
-    PasswordEncoder passwordEncoder() {
-        return PasswordEncoderFactories.createDelegatingPasswordEncoder();
+    PasswordEncoder passwordEncoder(org.springframework.core.env.Environment env) {
+        var encoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();
+        return env.matchesProfiles("production") ? ProductionSettings.protect(encoder) : encoder;
     }
 
     @Bean

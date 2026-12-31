@@ -22,7 +22,8 @@
     <p>If your address is eligible, use the latest code within 15 minutes. Never share your code.</p>
     <label>Email code<input name="code" autocomplete="one-time-code" maxlength="32" required></label>
     <label>New password<input type="password" autocomplete="new-password" name="password" required></label>
-    <small>Choose a long, unique password of up to 72 UTF-8 bytes.</small>
+    <small th:if="${production}">Choose a unique password of at least 15 characters and up to 72 UTF-8 bytes.</small>
+    <small th:unless="${production}">Choose a long, unique password of up to 72 UTF-8 bytes.</small>
     <button class="action">Verify and set password</button>
     <p><a href="/account/recover">Request another code</a> after one minute.</p>
   </form>

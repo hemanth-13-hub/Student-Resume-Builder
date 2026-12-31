@@ -16,7 +16,12 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 class AccountHelp {
     private final AccountCodes codes;
 
-    AccountHelp(AccountCodes codes) { this.codes = codes; }
+    private final boolean production;
+
+    AccountHelp(AccountCodes codes, org.springframework.core.env.Environment env) {
+        this.codes = codes;
+        production = env.matchesProfiles("production");
+    }
 
     @GetMapping("/recover")
     String recover() { return "account-help"; }
@@ -30,12 +35,17 @@ class AccountHelp {
     @GetMapping("/confirm")
     String form(Model model) {
         model.addAttribute("confirm", true);
+        model.addAttribute("production", production);
         return "account-help";
     }
 
     @PostMapping("/confirm")
     String confirm(@RequestParam String code, @RequestParam String password, Model model,
                    HttpSession session, RedirectAttributes redirect) {
+        if (production && ProductionSettings.tooShort(password)) {
+            model.addAttribute("error", "Use at least 15 characters for your password.");
+            return form(model);
+        }
         if (password.isBlank() || password.getBytes(StandardCharsets.UTF_8).length > 72) {
             model.addAttribute("error", "Enter a nonblank password of up to 72 UTF-8 bytes.");
             return form(model);

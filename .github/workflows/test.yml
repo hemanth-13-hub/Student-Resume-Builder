@@ -28,6 +28,15 @@ jobs:
       - run: sh mvnw -B -ntp '-Dtest=*Test,*IT' package
         env:
           SPRING_DATASOURCE_PASSWORD: isolated_ci_only
+  production:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install backup encryption tool
+        run: sudo apt-get update -qq && sudo apt-get install -y age
+      - name: Test private HTTPS, email, OAuth redirect and database recovery
+        run: bash .github/check-production.sh
   docker:
     runs-on: ubuntu-latest
     timeout-minutes: 15
