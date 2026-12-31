@@ -10,23 +10,79 @@
 <header th:replace="~{builder :: studentHeader}"></header>
 <main class="single scoring">
   <p class="eyebrow">Private résumé check</p>
-  <h1 th:text="${score == null ? 'Check ATS score' : 'Checklist score · ' + score + '/100'}"></h1>
-  <p class="hint">This estimate gives equal weight to each text check. It cannot predict an employer’s decision or assess formatting.</p>
-  <form th:if="${score == null}" method="post" th:action="@{/score}">
+  <h1 th:unless="${reviewError}" th:text="${score == null ? 'Check ATS score' : 'Checklist score · ' + score + '/100'}"></h1>
+  <p th:unless="${reviewError}" class="hint">Each automated check counts equally. This estimate cannot predict an employer’s decision.</p>
+  <form th:if="${score == null and reviewText == null}" method="post" th:action="@{/score}" enctype="multipart/form-data">
     <p class="error" role="alert" th:if="${error}" th:text="${error}"></p>
     <label>Target role<input name="role" required maxlength="150"></label>
-    <label>Paste your résumé text<textarea name="resume" required rows="10" maxlength="20000"></textarea></label>
+    <label>Upload a résumé<input type="file" name="file" accept=".pdf,.docx" aria-describedby="file-help"></label>
+    <small id="file-help">Text-based PDF or DOCX under 2 MB. Use a name like FirstName_LastName_Resume.pdf. Scanned images are unsupported.</small>
+    <label>Or paste your résumé text<textarea name="resume" rows="5" maxlength="20000"></textarea></label>
+    <label>Experience<select name="experienced"><option value="false">Up to 5 years</option><option value="true">More than 5 years</option></select></label>
+    <details>
+      <summary>Match a job posting (optional)</summary>
+      <p class="hint">Copy up to 20 core terms per list exactly as written in the posting. Separate them with commas.</p>
+      <label>Hard skills<input name="hardSkills" maxlength="2000" placeholder="Python, SQL, AWS"></label>
+      <label>Soft skills<input name="softSkills" maxlength="2000" placeholder="Agile, stakeholder management"></label>
+    </details>
+    <label class="review-opt"><input type="checkbox" name="review" value="true"> Show my résumé text and suggested edits on the results page</label>
     <p class="hint">This check does not save your text or publish your résumé.</p>
     <button class="action">Check ATS score</button>
   </form>
   <section th:if="${score != null}">
     <h2 th:text="${role}"></h2>
+    <a th:if="${reviewText != null}" href="#review-copy">Review edits and download ↓</a>
+    <p class="hint"><span th:text="${passed}"></span> of <span th:text="${#lists.size(checks)}"></span> automated checks passed. Review the suggestions before making any edits.</p>
+    <p th:unless="${jobTerms}" class="hint">Job-specific skill matching was skipped. Add terms from the posting when checking again.</p>
+    <p th:if="${wordFile}" class="hint">Word analysis reads main-body paragraphs. Check the final page count in Word.</p>
     <ul>
       <li th:each="check : ${checks}">
-        <strong th:text="${check.label}"></strong> · <span th:text="${check.passed ? 'Found' : check.suggestion}"></span>
+        <strong th:text="${check.label}"></strong> · <span th:text="${check.passed ? 'Passed' : check.suggestion}"></span>
       </li>
     </ul>
-    <a href="/score">Check another résumé</a>
+    <details class="manual-review">
+      <summary>Review by hand · excluded from the score</summary>
+      <p>Use these checks for details that text matching can miss. Your selections stay on this page.</p>
+      <label><input type="checkbox"> One page through five years of experience, up to two after that. Margins are 0.5–1 inch with 1.0–1.15 line spacing.</label>
+      <label><input type="checkbox"> Use Arial, Calibri, Helvetica, Georgia, Times New Roman or Roboto. Body text is 10–12 pt, headings 14–16 pt and your name 18–24 pt.</label>
+      <label><input type="checkbox"> Dark text on white, one column, no tables, text boxes, headers, footers, illustrations, dividers, shading or hidden keywords.</label>
+      <label><input type="checkbox"> Contact Information appears at the top with your name, phone, professional email, location and full clickable profile URLs. Use separate lines, bars or bullets.</label>
+      <label><input type="checkbox"> Use standard headings. Order jobs, projects and education newest first. Each job shows title, company, location and accurate start and end months.</label>
+      <label><input type="checkbox"> Check dates for missing months and gaps. Verify actual tenure without counting overlapping work twice.</label>
+      <label><input type="checkbox"> Spell out acronyms alongside the short form, such as Amazon Web Services (AWS). Match the posting’s word forms and proofread spelling and grammar.</label>
+      <label><input type="checkbox"> Verify degree names, abbreviations and graduation dates. Under Certifications, copy each title exactly as issued.</label>
+    </details>
+  </section>
+  <section id="review-copy" th:if="${reviewText != null}">
+    <h2>Review your private copy</h2>
+    <p class="error" role="alert" th:if="${reviewError}" th:text="${reviewError}"></p>
+    <p class="hint">The score above covers the original text. Check the extracted lines and links. Your download uses a simple single-column layout and leaves the original file and saved drafts unchanged.</p>
+    <div id="suggestions" th:unless="${edits.isEmpty()}">
+      <p>Choose individual changes or edit the text yourself.</p>
+      <div class="edit-pair" th:each="edit : ${edits}">
+        <del th:text="${edit.before}"></del>
+        <ins th:text="${edit.after}"></ins>
+        <button type="button" class="outline" hidden>Apply change</button>
+      </div>
+      <small id="edit-status" role="status"></small>
+    </div>
+    <p th:if="${edits.isEmpty()}">No automatic wording changes to suggest. You can still edit your copy below.</p>
+    <form id="review-form" method="post" th:action="@{/score/review/pdf}">
+      <label>Text for your download
+        <textarea name="revised" rows="15" required maxlength="20000" th:text="${reviewText}"></textarea>
+      </label>
+      <small>Up to 20,000 characters and 500 lines. Include only work you have done and results you can explain.</small>
+      <label class="review-opt"><input type="checkbox" required name="confirmed" value="true"> I reviewed this text and approve it for my download.</label>
+      <div class="actions">
+        <button class="action">Download PDF</button>
+        <button class="outline" formaction="/score/review/docx">Download Word (.docx)</button>
+      </div>
+    </form>
+    <small>Downloading does not share your résumé or run another score check.</small>
+    <script src="/review.js"></script>
+  </section>
+  <a th:if="${score != null or reviewText != null}" href="/score">Check another résumé</a>
+  <section th:if="${score != null}">
     <section class="permission-box">
       <h2>May we display a copy of your résumé in our public gallery?</h2>
       <p>Anyone could view or copy the example. Your score stays private. Your choice won’t affect your score or access to the builder.</p>

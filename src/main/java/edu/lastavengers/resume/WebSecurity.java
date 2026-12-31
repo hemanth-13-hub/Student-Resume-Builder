@@ -13,6 +13,19 @@ import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
 class WebSecurity {
+    @org.springframework.beans.factory.annotation.Value("${resume.mail-enabled:false}")
+    private boolean mailEnabled;
+
+    @Bean
+    org.springframework.security.core.session.SessionRegistry sessionRegistry() {
+        return new org.springframework.security.core.session.SessionRegistryImpl();
+    }
+
+    @Bean
+    org.springframework.security.web.session.HttpSessionEventPublisher sessionEvents() {
+        return new org.springframework.security.web.session.HttpSessionEventPublisher();
+    }
+
     @Bean
     @Profile("postgres")
     PasswordEncoder passwordEncoder() {
@@ -27,6 +40,7 @@ class WebSecurity {
                 .orElseThrow(() -> new UsernameNotFoundException("Unknown account"));
             return User.withUsername(account.getEmail())
                 .password(account.passwordHash())
+                .disabled(mailEnabled && !account.verified())
                 .roles("STUDENT")
                 .build();
         };
@@ -34,11 +48,16 @@ class WebSecurity {
 
     @Bean
     SecurityFilterChain pages(HttpSecurity http) throws Exception {
-        return http.authorizeHttpRequests(access -> access
+        return http.addFilterBefore(new AccountRequestLimit(java.time.Clock.systemUTC()),
+                org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter.class)
+            .authorizeHttpRequests(access -> access
                 .requestMatchers("/", "/style.css", "/error").permitAll()
-                .requestMatchers("/register").anonymous()
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/gallery").permitAll()
+                .requestMatchers("/register", "/account/**").anonymous()
                 .anyRequest().authenticated())
-            .formLogin(login -> login.loginPage("/login").defaultSuccessUrl("/builder").permitAll())
+            // Always return to the gallery, even after a protected page triggered login.
+            .formLogin(login -> login.loginPage("/login").defaultSuccessUrl("/", true).permitAll())
+            .sessionManagement(sessions -> sessions.maximumSessions(-1).sessionRegistry(sessionRegistry()))
             .logout(logout -> logout.logoutSuccessUrl("/"))
             .build();
     }

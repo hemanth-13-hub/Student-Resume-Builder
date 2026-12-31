@@ -21,6 +21,18 @@ public class UserAccount {
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
 
+    @Column(name = "email_verified", nullable = false)
+    private boolean emailVerified;
+
+    boolean verified() {
+        return emailVerified;
+    }
+
+    void verifyAndSetPassword(String password, PasswordEncoder encoder) {
+        passwordHash = encoder.encode(password);
+        emailVerified = true;
+    }
+
     protected UserAccount() {
         // Hibernate uses this constructor when reading a row.
     }

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex, noarchive">
+  <title>Student examples · Student Résumé Builder</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="workspace">
+<header>
+  <a href="/" class="brand"><span class="logomark" aria-hidden="true"></span>Student Résumé Builder</a>
+  <div class="account">
+    <a href="/#templates">Templates</a>
+    <a th:if="${signedIn}" href="/permissions">My permissions</a>
+    <a th:if="${reviewer}" href="/admin/gallery">Review submissions</a>
+  </div>
+</header>
+<main class="single examples">
+  <p class="eyebrow">Public gallery</p>
+  <h1>Student examples</h1>
+  <p class="hint">Students chose to share these copies. Each one was reviewed before publication.</p>
+  <section class="gallery-empty" th:if="${copies.isEmpty()}">
+    <h2 th:text="${page == 0 ? 'No examples published yet' : 'No more examples'}"></h2>
+    <p>Explore the sample résumé and compare the six layouts on the homepage.</p>
+    <a class="action" href="/#templates">Browse templates →</a>
+  </section>
+  <article class="gallery-paper" th:each="copy, row : ${copies}">
+    <details th:open="${row.first}">
+      <summary th:text="|Résumé example ${page * 10 + row.count}|"></summary>
+      <p class="experience" th:text="${copy}"></p>
+    </details>
+  </article>
+  <div class="actions">
+    <a class="outline" th:if="${page > 0}" th:href="@{/gallery(page=${page - 1})}">← Previous</a>
+    <a class="outline" th:if="${more}" th:href="@{/gallery(page=${page + 1})}">Next →</a>
+  </div>
+</main>
+</body>
+</html>

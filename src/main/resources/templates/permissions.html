@@ -14,7 +14,9 @@
   <p role="status" th:if="${notice}" th:text="${notice}"></p>
   <p th:if="${permissions.isEmpty()}">You have no pending gallery copies.</p>
   <section class="permission-box" th:each="item : ${permissions}">
-    <h2>Pending review</h2>
+    <h2 th:text="${item.status}"></h2>
+    <p class="hint" th:if="${item.status == 'Published'}">This copy is in the <a href="/gallery">public gallery</a>. Withdrawal removes it from the site. Others may already have saved it.</p>
+    <p class="hint" th:if="${item.status == 'Declined'}">This copy is private. You can delete it and submit a revised copy after checking your résumé.</p>
     <p class="experience" th:text="${item.copy}"></p>
     <form method="post" th:action="@{/permissions/{id}/withdraw(id=${item.id})}">
       <button class="outline">Withdraw permission and delete this copy</button>

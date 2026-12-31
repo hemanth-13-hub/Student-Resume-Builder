@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Account help · Student Résumé Builder</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="home">
+<header>
+  <a href="/" class="brand"><span class="logomark" aria-hidden="true"></span>Student Résumé Builder</a>
+</header>
+<main class="auth">
+  <h1 th:text="${confirm == true ? 'Check your email' : 'Account help'}"></h1>
+  <p class="error" role="alert" th:if="${error}" th:text="${error}"></p>
+  <form th:unless="${confirm}" method="post" th:action="@{/account/recover}">
+    <p>Request a code to verify your account or reset your password.</p>
+    <label>Email address<input type="email" autocomplete="username" name="email" maxlength="254" required></label>
+    <button class="action">Send code</button>
+  </form>
+  <form th:if="${confirm}" method="post" th:action="@{/account/confirm}">
+    <p>If your address is eligible, use the latest code within 15 minutes. Never share your code.</p>
+    <label>Email code<input name="code" autocomplete="one-time-code" maxlength="32" required></label>
+    <label>New password<input type="password" autocomplete="new-password" name="password" required></label>
+    <small>Choose a long, unique password of up to 72 UTF-8 bytes.</small>
+    <button class="action">Verify and set password</button>
+    <p><a href="/account/recover">Request another code</a> after one minute.</p>
+  </form>
+  <p><a href="/login">Back to login</a></p>
+</main>
+</body>
+</html>

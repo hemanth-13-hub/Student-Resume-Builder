@@ -22,6 +22,12 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @Controller
 @Profile("postgres")
 class RegistrationController {
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private AccountCodes codes;
+
+    @ModelAttribute("mailEnabled")
+    boolean mailEnabled() { return codes != null; }
+
     private final UserRepository users;
     private final PasswordEncoder encoder;
 
@@ -55,10 +61,19 @@ class RegistrationController {
             model.addAttribute("error", "Enter a valid email address.");
             return "register";
         }
+        if (codes != null) {
+            codes.begin(form.email(), true);
+            if (layout != null) session.setAttribute("registrationLayout", layout);
+            return "redirect:/account/confirm";
+        }
         String password = form.password();
-        if (errors.hasFieldErrors("password") || password.codePointCount(0, password.length()) < 15
-                || password.getBytes(StandardCharsets.UTF_8).length > 72) {
-            model.addAttribute("error", "Use at least 15 characters and at most 72 UTF-8 bytes.");
+        if (errors.hasFieldErrors("password")) {
+            model.addAttribute("error", "Enter a password.");
+            return "register";
+        }
+        // The current bcrypt encoder accepts at most 72 bytes, including multibyte characters.
+        if (password.getBytes(StandardCharsets.UTF_8).length > 72) {
+            model.addAttribute("error", "Use at most 72 UTF-8 bytes for your password.");
             return "register";
         }
 

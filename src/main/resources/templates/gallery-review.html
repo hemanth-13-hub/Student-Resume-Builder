@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Review submissions · Student Résumé Builder</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="workspace">
+<header th:replace="~{builder :: studentHeader}"></header>
+<main class="single examples">
+  <a href="/gallery">← Public gallery</a>
+  <h1>Review submissions</h1>
+  <p class="hint">Check the entire copy for names, contact details, IDs, confidential information and inappropriate content. Decline anything uncertain. Publishing makes this exact text visible to anyone.</p>
+  <p role="status" th:if="${notice}" th:text="${notice}"></p>
+  <p class="gallery-empty" th:if="${submissions.isEmpty()}">No submissions are waiting for your review.</p>
+  <article class="gallery-paper" th:each="item : ${submissions}">
+    <h2>Pending review</h2>
+    <p class="experience" th:text="${item.copy}"></p>
+    <p th:if="${item.contactRisk}" class="error">Possible contact details or a link detected. This copy cannot be published.</p>
+    <form th:unless="${item.contactRisk}" method="post" th:action="@{/admin/gallery/{id}/publish(id=${item.id})}">
+      <label class="review-opt"><input type="checkbox" required name="checked" value="true"> I checked this entire copy and approve it for public display.</label>
+      <button class="action">Publish this copy</button>
+    </form>
+    <form method="post" th:action="@{/admin/gallery/{id}/decline(id=${item.id})}">
+      <button class="outline">Decline and keep private</button>
+    </form>
+  </article>
+</main>
+</body>
+</html>

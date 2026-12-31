@@ -11,6 +11,7 @@
   <a href="/" class="brand"><span class="logomark" aria-hidden="true"></span>Student Résumé Builder</a>
   <nav aria-label="Main">
     <a href="#templates">Templates</a>
+    <a th:if="${accountsEnabled}" href="/gallery">Student examples</a>
     <a th:if="${accountsEnabled and signedIn}" href="/drafts">My résumés</a>
     <a href="#guide">How it works</a>
   </nav>
@@ -39,7 +40,52 @@
 
     <section id="templates" aria-label="Résumé templates" tabindex="-1">
       <div class="papers">
-        <article class="sheet" th:classappend="${layout.name()}">
+        <!-- Stationery belongs to the gallery only. The sample stays a normal, readable document. -->
+        <svg class="flight" aria-hidden="true" focusable="false" viewBox="0 0 184 128" fill="none">
+          <path d="M4 119C47 116 88 76 64 63C41 51 33 95 79 87Q109 81 134 43"
+                stroke="#489579" stroke-width="1.8" stroke-dasharray="5 6" stroke-linecap="round"/>
+          <g stroke="#12634c" stroke-width="2" stroke-linejoin="round">
+            <path d="M101 20 178 5 148 64 134 39Z" fill="#e4f6e9"/>
+            <path d="M101 20 178 5 127 31Z" fill="#fffef9"/>
+            <path d="M127 31 178 5 137 39 126 53Z" fill="#71c9a6"/>
+            <path d="M126 53 137 39 141 46Z" fill="#12634c"/>
+          </g>
+        </svg>
+        <svg class="glints" aria-hidden="true" focusable="false" viewBox="0 0 60 75">
+          <path fill="#efb33d" d="M21 13Q23 36 42 38Q23 40 21 63Q19 40 0 38Q19 36 21 13Z"/>
+          <path fill="#f5c568" d="M46 0Q47 12 57 13Q47 14 46 26Q45 14 35 13Q45 12 46 0Z"/>
+          <path fill="#37856a" d="M47 50Q48 60 57 61Q48 62 47 72Q46 62 37 61Q46 60 47 50Z"/>
+        </svg>
+        <svg class="clip" aria-hidden="true" focusable="false" viewBox="0 0 32 78" fill="none">
+          <defs>
+            <linearGradient id="brass">
+              <stop stop-color="#be7923"/><stop offset=".28" stop-color="#f5c365"/>
+              <stop offset=".7" stop-color="#d6942f"/><stop offset="1" stop-color="#f8c65a"/>
+            </linearGradient>
+          </defs>
+          <path d="M29 15C29 -1 4 -1 4 15V62C4 77 23 77 23 62V24C23 16 11 16 11 24V57"
+                stroke="url(#brass)" stroke-width="4" stroke-linecap="round"/>
+        </svg>
+        <svg class="pencil" aria-hidden="true" focusable="false" viewBox="0 0 30 280">
+          <defs>
+            <linearGradient id="ferrule">
+              <stop stop-color="#849494"/><stop offset=".23" stop-color="#f8faf3"/>
+              <stop offset=".54" stop-color="#cbd5cb"/><stop offset=".85" stop-color="#84958f"/>
+              <stop offset="1" stop-color="#b8c2ba"/>
+            </linearGradient>
+          </defs>
+          <rect x="2" y="1" width="26" height="32" rx="7" fill="#e78c79"/>
+          <path d="M9 1H20V21H5V6Q5 1 9 1" fill="#ffab95"/>
+          <path d="M2 236 14 277Q15 280 16 277L28 236Z" fill="#f5d49c"/>
+          <path d="M21 236 15 278 28 236Z" fill="#d9a873"/>
+          <path d="m11 267 3 10q1 3 2 0l3-10Z" fill="#273d3b"/>
+          <path d="M2 28H28V239L21 235L10 239L2 235Z" fill="#ffbb2d"/>
+          <path d="M2 28H10V239L2 235Z" fill="#ffe182"/>
+          <path d="M21 28H28V239L21 235Z" fill="#e48c16"/>
+          <rect x="1" y="18" width="28" height="24" rx="2" fill="url(#ferrule)"/>
+          <path d="M1 22H29M1 25H29M1 35H29M1 38H29" stroke="#44534c" opacity=".5"/>
+        </svg>
+        <article class="sheet" th:classappend="${layout.name()}" data-sample="general" th:hidden="${layout.professional}">
           <h2>Ananya Rao</h2>
           <p class="role">Market Research Intern</p>
           <h3>Education</h3>
@@ -50,6 +96,42 @@
           <p>Surveyed students about buying habits and presented the findings at a case competition.</p>
           <strong>Student entrepreneurship club</strong>
           <p>Planned a campus pop-up shop and tracked weekly sales.</p>
+        </article>
+        <article class="sheet ENGINEERING" data-sample="ENGINEERING" th:hidden="${layout.name() != 'ENGINEERING'}">
+          <h2>Arjun Das</h2>
+          <p class="role">Java Backend Intern</p>
+          <h3>Skills</h3>
+          <p>Java, Spring Boot, PostgreSQL, JUnit</p>
+          <h3>Projects</h3>
+          <strong>Campus book exchange</strong>
+          <p>Built a search API for 300 books and wrote 24 tests for borrowing and returns.</p>
+          <h3>Education</h3>
+          <strong>Aditya University</strong>
+          <p>Bachelor of Technology · Computer Science</p>
+        </article>
+        <article class="sheet CLINICAL" data-sample="CLINICAL" th:hidden="${layout.name() != 'CLINICAL'}">
+          <h2>Meera Nair</h2>
+          <p class="role">Nursing Intern</p>
+          <h3>Education</h3>
+          <strong>College of Nursing</strong>
+          <p>Bachelor of Science · Nursing</p>
+          <h3>Certifications</h3>
+          <p>Basic Life Support · June 2025</p>
+          <h3>Experience</h3>
+          <strong>Community health placement</strong>
+          <p>Helped a supervising nurse prepare educational materials for three outreach events.</p>
+        </article>
+        <article class="sheet BUSINESS" data-sample="BUSINESS" th:hidden="${layout.name() != 'BUSINESS'}">
+          <h2>Ananya Rao</h2>
+          <p class="role">Market Research Intern</p>
+          <h3>Experience</h3>
+          <strong>Student entrepreneurship club</strong>
+          <p>Planned a campus pop-up shop and tracked weekly sales.</p>
+          <h3>Projects</h3>
+          <strong>Campus market study</strong>
+          <p>Surveyed students about buying habits and presented the findings at a case competition.</p>
+          <h3>Education</h3>
+          <p>Aditya University · MBA · Marketing</p>
         </article>
       </div>
       <div class="picker">
@@ -92,7 +174,7 @@
 </dialog>
 <script>
   const choices = Array.from(document.querySelectorAll('.choices a'));
-  const sheet = document.querySelector('.papers .sheet');
+  const samples = document.querySelectorAll('.papers [data-sample]');
   let selected = choices.findIndex(choice => choice.getAttribute('aria-current') === 'true');
 
   function showTemplate(index) {
@@ -101,7 +183,12 @@
     for (const item of choices) {
       item.setAttribute('aria-current', String(item === choice));
     }
-    sheet.className = 'sheet ' + choice.dataset.layout;
+    const layout = choice.dataset.layout;
+    const specialized = Array.from(samples).some(sample => sample.dataset.sample === layout);
+    for (const sample of samples) {
+      sample.hidden = sample.dataset.sample !== (specialized ? layout : 'general');
+      if (!sample.hidden) sample.className = 'sheet ' + layout;
+    }
     document.getElementById('current').textContent = choice.getAttribute('aria-label');
     for (const link of document.querySelectorAll('.builder-link')) {
       link.href = '/builder?layout=' + choice.dataset.layout;

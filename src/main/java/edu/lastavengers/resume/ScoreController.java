@@ -1,13 +1,10 @@
 package edu.lastavengers.resume;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-import java.util.Set;
-import java.util.UUID;
-import java.util.regex.Pattern;
+import java.io.IOException;
 import java.security.Principal;
+import java.util.UUID;
 
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
@@ -20,12 +17,12 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
 
 @Controller
 @Profile("postgres")
 class ScoreController {
-    record Check(String label, boolean passed, String suggestion) {}
-    record Permission(long id, String copy) {}
+    record Permission(long id, String copy, String status) {}
     private final JdbcTemplate jdbc;
     private final UserRepository users;
 
@@ -46,42 +43,73 @@ class ScoreController {
     }
 
     @PostMapping("/score")
-    String score(@RequestParam String resume, @RequestParam String role,
+    String score(@RequestParam(defaultValue = "") String resume, @RequestParam String role,
+                 @RequestParam(required = false) MultipartFile file,
+                 @RequestParam(defaultValue = "") String hardSkills, @RequestParam(defaultValue = "") String softSkills,
+                 @RequestParam(defaultValue = "false") boolean experienced,
+                 @RequestParam(defaultValue = "false") boolean review,
                  HttpSession session, Model model) {
-        if (resume.isBlank() || role.isBlank() || resume.length() > 20000 || role.length() > 150) {
-            model.addAttribute("error", "Enter a target role (up to 150 characters) and résumé text (up to 20,000 characters).");
+        java.util.List<ResumeChecklist.Check> checks;
+        try {
+            if (role.isBlank() || role.length() > 150 || hardSkills.length() > 2000 || softSkills.length() > 2000) {
+                throw new IllegalArgumentException("Enter a target role up to 150 characters and keep each skill list under 2,000 characters.");
+            }
+            boolean uploaded = file != null && (!file.isEmpty() || !java.util.Objects.toString(file.getOriginalFilename(), "").isBlank());
+            if (uploaded == !resume.isBlank()) {
+                throw new IllegalArgumentException("Choose one file or paste your résumé text.");
+            }
+            var document = uploaded ? DocumentReader.read(file) : null;
+            if (document != null) resume = document.text();
+            if (resume.length() > 20000) throw new IllegalArgumentException("Use up to 20,000 characters of résumé text.");
+            checks = AtsRubric.assess(resume, role, hardSkills, softSkills, experienced, document);
+            model.addAttribute("wordFile", uploaded && document.pages() == 0);
+            model.addAttribute("jobTerms", !hardSkills.isBlank() || !softSkills.isBlank());
+        } catch (IllegalArgumentException invalid) {
+            model.addAttribute("error", invalid.getMessage());
             return form(model);
         }
-        String text = resume.toLowerCase(Locale.ROOT);
-        List<Check> checks = new ArrayList<>();
-        checks.add(new Check("Contact email", contains(text, "\\S{1,64}@\\S{1,255}\\.\\S+"), "Include a professional email address."));
-        checks.add(new Check("Education", contains(text, "\\b(education|degree|university|college|qualification)\\b"),
-            "Add an Education section with your program and institution."));
-        checks.add(new Check("Skills", contains(text, "\\b(skills?|competencies|tools|technologies)\\b"),
-            "List skills you can demonstrate for this role."));
-        checks.add(new Check("Practical experience", contains(text, "\\b(projects?|experience|internships?|rotations?|placements?|research)\\b"),
-            "Describe a project, placement or internship and your contribution."));
-        var ignored = Set.of("intern", "internship", "junior", "senior", "trainee", "and", "the", "for");
-        var keywords = Pattern.compile("[\\p{L}\\p{N}]+").matcher(role.toLowerCase(Locale.ROOT)).results()
-            .map(match -> match.group()).filter(word -> !ignored.contains(word)).distinct().toList();
-        // Exclude the role heading itself when looking for evidence elsewhere.
-        String body = text.replace(role.strip().toLowerCase(Locale.ROOT), " ");
-        if (!keywords.isEmpty()) {
-            checks.add(new Check("Role keywords", keywords.stream().anyMatch(word ->
-                contains(body, "\\b" + Pattern.quote(word) + "\\b")),
-                "Where accurate, describe your work using terms such as " + String.join(", ", keywords) + "."));
-        }
-        model.addAttribute("score", checks.stream().filter(Check::passed).count() * 100 / checks.size());
+        long passed = checks.stream().filter(ResumeChecklist.Check::passed).count();
+        model.addAttribute("passed", passed);
+        model.addAttribute("score", passed * 100 / checks.size());
         model.addAttribute("checks", checks);
         model.addAttribute("role", role);
+        if (review) prepareReview(resume, model);
         String ticket = UUID.randomUUID().toString();
         session.setAttribute("scoreTicket", ticket);
         model.addAttribute("ticket", ticket);
         return form(model);
     }
 
-    private boolean contains(String text, String regex) {
-        return Pattern.compile(regex).matcher(text).find();
+    private void prepareReview(String text, Model model) {
+        model.addAttribute("reviewText", text);
+        model.addAttribute("edits", ResumeReview.suggestions(text));
+    }
+
+    @PostMapping("/score/review/{format:pdf|docx}")
+    String exportReview(@PathVariable String format, @RequestParam String revised,
+                        @RequestParam(defaultValue = "false") boolean confirmed,
+                        Model model, HttpServletResponse response) throws IOException {
+        String text = revised.replace("\r\n", "\n").replace('\r', '\n');
+        if (!confirmed || text.isBlank() || text.length() > 20000 || text.lines().limit(501).count() > 500
+                || text.chars().anyMatch(c -> c < 32 && c != '\n' && c != '\t')) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+        var document = ResumeReview.document(text);
+        boolean pdf = format.equals("pdf");
+        byte[] bytes;
+        try {
+            bytes = pdf ? PdfExport.render(document) : WordExport.render(document);
+        } catch (PdfExport.UnsupportedText error) {
+            prepareReview(text, model);
+            model.addAttribute("reviewError", "This PDF font cannot display some characters. Download Word to keep your text.");
+            return form(model);
+        }
+        response.setContentType(pdf ? "application/pdf"
+            : "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+        response.setHeader("Content-Disposition", "attachment; filename=\"Reviewed_Resume." + format + "\"");
+        response.setHeader("Cache-Control", "private, no-store");
+        response.getOutputStream().write(bytes);
+        return null;
     }
 
     @PostMapping("/score/permission")
@@ -107,8 +135,13 @@ class ScoreController {
     String permissions(Principal student, Model model) {
         model.addAttribute("accountsEnabled", true);
         model.addAttribute("permissions", jdbc.query(
-            "SELECT id, approved_copy FROM gallery_permissions WHERE owner_id = ? ORDER BY id DESC",
-            (row, index) -> new Permission(row.getLong(1), row.getString(2)), owner(student)));
+            """
+            SELECT p.id, p.approved_copy,
+                   CASE WHEN r.published THEN 'Published' WHEN NOT r.published THEN 'Declined'
+                        ELSE 'Pending review' END
+            FROM gallery_permissions p LEFT JOIN gallery_reviews r ON r.permission_id = p.id
+            WHERE p.owner_id = ? ORDER BY p.id DESC
+            """, (row, index) -> new Permission(row.getLong(1), row.getString(2), row.getString(3)), owner(student)));
         return "permissions";
     }
 

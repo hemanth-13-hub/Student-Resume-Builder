@@ -6,6 +6,13 @@ CREATE TABLE IF NOT EXISTS users (
 
 CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique ON users (upper(email));
 
+ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT FALSE;
+CREATE TABLE IF NOT EXISTS account_codes (
+    user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    digest BYTEA UNIQUE NOT NULL,
+    issued_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE TABLE IF NOT EXISTS resume_drafts (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     owner_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -31,3 +38,16 @@ CREATE TABLE IF NOT EXISTS gallery_permissions (
     granted_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS gallery_permissions_by_owner ON gallery_permissions (owner_id);
+
+-- Reviewer membership is managed by the project operator, never by registration.
+CREATE TABLE IF NOT EXISTS gallery_reviewers (
+    user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- The student's copy is the only source of public text. Withdrawal removes the decision too.
+CREATE TABLE IF NOT EXISTS gallery_reviews (
+    permission_id BIGINT PRIMARY KEY REFERENCES gallery_permissions(id) ON DELETE CASCADE,
+    reviewer_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    published BOOLEAN NOT NULL,
+    reviewed_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

@@ -3,6 +3,8 @@ package edu.lastavengers.resume;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -32,8 +34,9 @@ class AccountFlowIT {
     private final String email = UUID.randomUUID() + "@example.org";
     private final String password = UUID.randomUUID().toString();
 
-    @Test
-    void registrationAndLoginKeepTheChosenTemplate() throws Exception {
+    @ParameterizedTest
+    @ValueSource(strings = {"1", "longer test password"})
+    void registrationAndLoginKeepTheChosenTemplate(String password) throws Exception {
         MockHttpSession session = new MockHttpSession();
         mvc.perform(post("/register").session(session).with(csrf())
                 .param("email", email).param("password", password).param("layout", "MODERN"))
@@ -49,7 +52,11 @@ class AccountFlowIT {
         mvc.perform(post("/login").session(session).with(csrf())
                 .param("username", email.toUpperCase()).param("password", password))
             .andExpect(authenticated().withUsername(email))
-            .andExpect(header().string("Location", containsString("/builder?layout=MODERN")));
+            .andExpect(redirectedUrl("/"));
+        mvc.perform(get("/").session(session))
+            .andExpect(view().name("gallery"))
+            .andExpect(model().attribute("signedIn", true))
+            .andExpect(content().string(containsString("class=\"sheet MODERN\"")));
         mvc.perform(post("/logout").session(session).with(csrf()))
             .andExpect(unauthenticated()).andExpect(redirectedUrl("/"));
         assertTrue(session.isInvalid());
@@ -61,7 +68,7 @@ class AccountFlowIT {
             .andExpect(status().isForbidden());
         mvc.perform(post("/register").with(csrf()).param("email", "invalid").param("password", password))
             .andExpect(model().attributeHasFieldErrors("registration", "email"));
-        mvc.perform(post("/register").with(csrf()).param("email", email).param("password", "short"))
+        mvc.perform(post("/register").with(csrf()).param("email", email).param("password", "   "))
             .andExpect(view().name("register")).andExpect(model().attributeExists("error"));
         assertTrue(users.findByEmailIgnoreCase(email).isEmpty());
 

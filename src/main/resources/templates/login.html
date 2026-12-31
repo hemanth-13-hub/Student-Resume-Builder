@@ -25,6 +25,7 @@
     </label>
     <button class="action">Log in</button>
   </form>
+  <p th:if="${mailEnabled}"><a href="/account/recover">Forgot password or need to verify your email?</a></p>
   <p th:if="${accountsEnabled}">New here? <a href="/register">Create an account</a></p>
 </main>
 </body>

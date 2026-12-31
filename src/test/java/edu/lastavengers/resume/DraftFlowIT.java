@@ -42,7 +42,7 @@ class DraftFlowIT {
             .andExpect(content().string(containsString("action=\"/score\"")));
         var result = mvc.perform(post("/score").session(session).with(user(email)).with(csrf())
                 .param("role", "Finance Intern").param("resume", "private@example.org Education Skills Projects Finance"))
-            .andExpect(model().attribute("score", 100L))
+            .andExpect(model().attribute("score", 20L))
             .andExpect(content().string(containsString("No, keep private")))
             .andExpect(content().string(not(containsString("private@example.org")))).andReturn();
         String ticket = (String) result.getModelAndView().getModel().get("ticket");
@@ -79,14 +79,71 @@ class DraftFlowIT {
     }
 
     @Test
-    void incompleteDraftCanBeReopenedUpdatedAndDeleted() throws Exception {
+    void galleryRequiresIndependentReviewAndWithdrawalRemovesThePublicCopy() throws Exception {
+        var owner = student();
+        var admin = student();
+        var reviewer = user(admin.getEmail());
+        String text = "Project " + UUID.randomUUID().toString().replaceAll("[0-9]", "x") + " <script>private()</script>";
+        long id = jdbc.queryForObject("INSERT INTO gallery_permissions(owner_id, approved_copy) VALUES (?, ?) RETURNING id",
+            Long.class, owner.getId(), text);
+        String path = "/admin/gallery/" + id + "/publish";
+        String escaped = text.replace("<", "&lt;").replace(">", "&gt;");
+        mvc.perform(get("/gallery")).andExpect(status().isOk())
+            .andExpect(content().string(not(containsString(escaped))));
+        mvc.perform(get("/admin/gallery")).andExpect(status().is3xxRedirection());
+        mvc.perform(get("/admin/gallery").with(reviewer)).andExpect(status().isForbidden());
+        mvc.perform(post(path).with(reviewer).with(csrf()).param("checked","true")).andExpect(status().isForbidden());
+        jdbc.update("INSERT INTO gallery_reviewers VALUES (?), (?)", admin.getId(), owner.getId());
+        mvc.perform(post(path).with(user(owner.getEmail())).with(csrf()).param("checked","true"))
+            .andExpect(status().isNotFound());
+        mvc.perform(get("/admin/gallery").with(reviewer)).andExpect(status().isOk())
+            .andExpect(content().string(containsString(escaped)));
+        mvc.perform(post(path).with(reviewer).param("checked","true")).andExpect(status().isForbidden());
+        mvc.perform(post(path).with(reviewer).with(csrf())).andExpect(status().isBadRequest());
+        mvc.perform(post(path).with(reviewer).with(csrf()).param("checked","true").param("copy","Modified copy"))
+            .andExpect(redirectedUrl("/admin/gallery"));
+        mvc.perform(post(path).with(reviewer).with(csrf()).param("checked","true")).andExpect(status().isConflict());
+        mvc.perform(get("/gallery")).andExpect(content().string(containsString(escaped)))
+            .andExpect(content().string(not(containsString(owner.getEmail()))))
+            .andExpect(content().string(not(containsString("Modified copy"))))
+            .andExpect(content().string(not(containsString("<script>private()"))));
+        mvc.perform(get("/permissions").with(user(owner.getEmail())))
+            .andExpect(content().string(containsString("Published")));
+        mvc.perform(post("/permissions/" + id + "/withdraw").with(user(owner.getEmail())).with(csrf()))
+            .andExpect(redirectedUrl("/permissions"));
+        mvc.perform(get("/gallery")).andExpect(content().string(not(containsString(escaped))));
+        mvc.perform(post(path).with(reviewer).with(csrf()).param("checked","true")).andExpect(status().isNotFound());
+        jdbc.update("DELETE FROM gallery_reviewers WHERE user_id = ?", admin.getId());
+        mvc.perform(get("/admin/gallery").with(reviewer)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void contactDetailsAreBlockedAndDeclinedCopiesRemainPrivate() throws Exception {
+        var owner = student();
+        var admin = student();
+        jdbc.update("INSERT INTO gallery_reviewers VALUES (?)", admin.getId());
+        long id = jdbc.queryForObject("INSERT INTO gallery_permissions(owner_id, approved_copy) VALUES (?, ?) RETURNING id",
+            Long.class, owner.getId(), owner.getEmail());
+        String path = "/admin/gallery/" + id;
+        mvc.perform(post(path + "/publish").with(user(admin.getEmail())).with(csrf()).param("checked","true"))
+            .andExpect(status().isBadRequest());
+        mvc.perform(post(path + "/decline").with(user(admin.getEmail())).with(csrf()))
+            .andExpect(redirectedUrl("/admin/gallery"));
+        mvc.perform(get("/permissions").with(user(owner.getEmail())))
+            .andExpect(content().string(containsString("Declined")));
+        mvc.perform(get("/gallery")).andExpect(content().string(not(containsString(owner.getEmail()))));
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"EDITORIAL", "ENGINEERING", "CLINICAL", "BUSINESS"})
+    void incompleteDraftCanBeReopenedUpdatedAndDeleted(String selectedLayout) throws Exception {
         var owner = student();
         String email = owner.getEmail();
         mvc.perform(get("/builder?draftId=17").with(user(email)))
             .andExpect(content().string(containsString("Save draft")))
             .andExpect(content().string(not(containsString("name=\"draftId\""))));
         mvc.perform(post("/drafts").with(user(email)).with(csrf())
-                .param("draftTitle", "Summer placement").param("layout", "EDITORIAL")
+                .param("draftTitle", "Summer placement").param("layout", selectedLayout)
                 .param("projects[0].title", "Library").param("projects[1].title", "Book exchange")
                 .param("projects[1].description", "Organized a book fair."))
             .andExpect(status().is3xxRedirection()).andExpect(flash().attribute("saved", true));
@@ -96,16 +153,16 @@ class DraftFlowIT {
             .andExpect(content().string(containsString("Summer placement")))
             .andExpect(content().string(containsString(url + "/delete")));
         mvc.perform(get(url).with(user(email)))
-            .andExpect(content().string(containsString("name=\"layout\" value=\"EDITORIAL\"")))
+            .andExpect(content().string(containsString("name=\"layout\" value=\"" + selectedLayout + "\"")))
             .andExpect(content().string(containsString("name=\"draftId\" value=\"" + id + "\"")))
             .andExpect(content().string(containsString("value=\"Book exchange\"")))
             .andExpect(content().string(containsString("Organized a book fair.")));
         mvc.perform(post("/preview").with(user(email)).with(csrf()).param("draftId", "" + id)
-                .param("layout", "EDITORIAL").param("draftTitle", "Summer placement"))
+                .param("layout", selectedLayout).param("draftTitle", "Summer placement"))
             .andExpect(view().name("builder")).andExpect(model().attributeExists("error"))
             .andExpect(content().string(containsString("name=\"draftId\" value=\"" + id + "\"")));
         mvc.perform(post("/drafts").with(user(email)).with(csrf()).param("draftId", "" + id)
-                .param("layout", "EDITORIAL").param("draftTitle", "Updated").param("name", "Sam"))
+                .param("layout", selectedLayout).param("draftTitle", "Updated").param("name", "Sam"))
             .andExpect(redirectedUrl(url));
         assertEquals(1, drafts.list(owner.getId()).size());
         assertEquals("Sam", drafts.find(owner.getId(), id).orElseThrow().content().name());

@@ -1,6 +1,21 @@
 # Student Résumé Builder
 
-A Java web project by Last Avengers at Aditya University. Visitors can compare Academic Classic, Modern Minimal and Editorial. Students can sign in, build a résumé with a live preview and save multiple drafts with PostgreSQL. The database-free demo supports previews only.
+A Java web project by Last Avengers at Aditya University. Students can compare six layouts, build a résumé with a live preview and download a PDF or editable Word document. PostgreSQL adds accounts, saved drafts, project import, private score checks and an opt-in gallery.
+
+## Choose a template
+
+Any student can choose any layout. Empty optional sections disappear. The same section order applies on screen and in the PDF and Word downloads.
+
+| Template | First sections | Style |
+| --- | --- | --- |
+| Academic Classic | Education, skills | Green accent and serif name |
+| Modern Minimal | Education, skills | Blue headings and side rule |
+| Editorial | Education, skills | Centered name and italic headings |
+| Engineering | Skills, projects | Compact sans serif with dark blue headings |
+| Clinical | Education, certifications | Serif type and dark teal headings |
+| Business | Experience, achievements | Centered heading and charcoal body |
+
+The three field-specific layouts use a single column with no decorative rules or shading and show full profile URLs. See [CONTRIBUTING.md](CONTRIBUTING.md) for a guide to the code and tests.
 
 ## Run the Windows demo without a database
 
@@ -29,7 +44,9 @@ On the Windows machine with the dedicated project database, run this command in 
 powershell.exe -NoProfile -File "$env:LOCALAPPDATA\StudentResumeBuilder\Start-ResumeBuilder.ps1"
 ```
 
-Open <http://127.0.0.1:8080>, choose a template and select **Register**. Enter an email address and a password of at least 15 characters, up to 72 UTF-8 bytes. The form checks email syntax. Inbox verification is a later step. After registration, log in with the same email and password. The builder opens with your selected template. Use **Log out** to end the session.
+Open <http://127.0.0.1:8080>, choose a template and select **Register**. Enter an email address and a nonblank password. Registration accepts even one character, up to the [bcrypt limit of 72 UTF-8 bytes](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html#bcrypt). Choose a long, unique password for any account containing real data. The form checks email syntax. For inbox verification and password reset, see the optional delivery profile below. After registration, log in with the same email and password. The homepage opens with your selected template. Select **Build my résumé** when you are ready. Use **Log out** to end the session.
+
+Before a public rollout, review this permissive local password policy against [NIST password guidance](https://pages.nist.gov/800-63-4/sp800-63b.html#passwordver). A one-character password is easy to guess.
 
 For a separate installation, create a dedicated database named `student_resume_builder` with `resume_app` as its owner. This login needs permission to create tables and indexes. The default connection uses `127.0.0.1:55432`. Set `SPRING_DATASOURCE_URL` to your JDBC URL if your server uses another address or port. To start the app with your own password in PowerShell, run the following commands.
 
@@ -75,7 +92,7 @@ With the project database running and `SPRING_DATASOURCE_PASSWORD` set in your s
 
 1. **Start Java.** The JVM calls the main method in `ResumeApplication.java`. Spring Boot starts the local web server.
 2. **Browse.** When the browser requests `/`, the gallery method in `ResumeController.java` sends the available layouts to `gallery.html`. Selecting a template calls the JavaScript function `showTemplate`. It changes the sample's CSS class and updates the builder link.
-3. **Sign in.** For example, choosing Editorial makes the link point to `/builder?layout=EDITORIAL`. The rules in `WebSecurity.java` require sign-in. Spring then converts the layout parameter to a value in the Java `Layout` enum, which lists the supported templates.
+3. **Sign in.** For example, choosing Editorial makes the link point to `/builder?layout=EDITORIAL`. The rules in `WebSecurity.java` require sign-in. After login, Spring always opens the homepage, even when a student started from the ATS checker or a saved draft. The gallery remembers the selected template.
 4. **Enter the basics.** Name, college, degree or program and target role are required for the full preview. Pick a specialization to narrow the role suggestions, or skip it to see all roles for your program. Choose **Other** to enter a custom value in any menu.
 5. **Add experience.** Open **Projects**, describe your contribution and paste a project link if you have one. Use **Add another project** for a second entry. You can also add earlier education, CGPA, skills, jobs, internships, certificates, achievements, contact details and profile links. Empty sections disappear from the résumé.
 6. **Review and edit.** The live preview sits beside the form on desktop. On a phone, use **Live preview ↓** to jump to it. Select **Preview résumé** to check the complete page, then **Edit details** to return with your entries and template intact.
@@ -143,9 +160,31 @@ Open the app with the same hostname used for the callback so the browser returns
 
 With the test database configured, run `.\mvnw.cmd "-Dtest=GitHubFlowIT" test`. The test uses simulated GitHub responses and rolls back the sample accounts.
 
+## Download a résumé
+
+In the signed-in full preview, choose **Download PDF** or **Download Word (.docx)**. Both use the current form, so you can download without saving a draft or checking a score. [ResumeDocument.java](src/main/java/edu/lastavengers/resume/ResumeDocument.java) collects the sections for both file formats. If the PDF font lacks a character, the preview lets you choose Word instead.
+
 ## Private score checks and gallery permission
 
-With PostgreSQL enabled, sign in and select **Check ATS score** on the homepage to paste an existing résumé, or use the same button on the full preview to check the generated text. The result is an equal-weight checklist for email, education, skills, practical experience and, when available, a target-role keyword outside the exact role title. It measures text matches only. It cannot predict a hiring decision or assess document formatting.
+With PostgreSQL enabled, sign in and select **Check ATS score**. Paste text or choose one text-based PDF or DOCX under 2,000,000 bytes. Use letters, numbers and underscores in the filename. Documents must fit within 20,000 extracted characters. The full preview also offers a text-only check.
+
+[DocumentReader.java](src/main/java/edu/lastavengers/resume/DocumentReader.java) passes uploads to a short-lived Java process with a 128 MB heap and a 12-second timeout. There are two reader slots per app instance. The reader uses pipes and does not keep a copy of the file. It reads Word body paragraphs and rejects PDFs without letters on every page. Complex layouts, hidden text and OCR layers can affect extraction. Treat this as a local prototype. Before accepting public uploads, isolate the reader from the network and private files.
+
+[AtsRubric.java](src/main/java/edu/lastavengers/resume/AtsRubric.java) divides the number of passed checks by the applicable automated checks and rounds the percentage down. For example, 16 of 17 gives 94. The project rubric is a heuristic and cannot predict a hiring decision. PDFs get a page-count check with one page through five years and up to two beyond that. DOCX checks include tables, columns, header and footer parts, graphics, shading and explicit final-section margins when available. Word pagination, typography, actual reading order, tenure, proofreading and official credentials need manual review and earn no automatic points.
+
+For job matching, supply exact hard and soft skill terms from the posting. Matching ignores case but preserves word forms and punctuation. The checker looks for two or three occurrences across at least two of Summary, Skills, Experience and Projects. Empty lists skip the corresponding checks. The acronym dictionary currently covers AWS, NLP, AI, ML and SQL. Dates, numbers in bullets and action verbs are pattern matches. Review the suggestions before acting on them.
+
+[RoleGuide.java](src/main/java/edu/lastavengers/resume/RoleGuide.java) groups related roles and suggests ways to describe genuine work. For example, “Surveyed students about buying habits” counts toward the market research check. A role heading alone earns no points. Repeating a keyword earns no extra points. Custom roles without a guide use meaningful words from the title. Students can always edit their own résumé or download it directly.
+
+### Review edits and download a private copy
+
+Select **Show my résumé text and suggested edits on the results page** when uploading or pasting, or **Score & review edits** from the builder preview. A standard check leaves the private editor closed and omits the résumé text from the response.
+
+[ResumeReview.java](src/main/java/edu/lastavengers/resume/ResumeReview.java) suggests up to 20 changes to headings, bullet symbols and wording. For example, “I built a survey for 25 students” can become “• Built a survey for 25 students”. [review.js](src/main/resources/static/review.js) applies one change to a matching line only when you click **Apply change**. When describing team projects, state your own contribution accurately. You can also make your own changes directly in the text box.
+
+Review the text, including any links the file reader may have missed, and check the download approval box. Editing clears that approval. PDF and Word downloads use a new single-column layout. The original draft stays unchanged and the score refers to the original submission. Edits are temporary, so download the copy before leaving the page. No second check is required.
+
+### Gallery permission
 
 The score appears before the sharing question. Choosing **No, keep private** or leaving the page submits nothing for display. Checking a score does not save the checked text or score in the gallery. The sample on the homepage is fictional.
 
@@ -153,7 +192,39 @@ To opt in, choose **Review a copy first**, paste a separate copy with identifyin
 
 [ScoreController.java](src/main/java/edu/lastavengers/resume/ScoreController.java) stores the approved copy, student account ID and timestamp in a private review queue. No student submissions are published automatically. Only the most recent score check in the session can submit a copy. Use **My résumés → Manage gallery permissions** to withdraw permission and delete the review copy.
 
-File uploads, exports, more detailed role feedback and publication of reviewed examples are later milestones.
+### Review and publish student examples
+
+Anyone can open **Student examples** at [the public gallery](http://127.0.0.1:8080/gallery). It displays only the separate text copies approved by both a student and an independent reviewer. The gallery does not fetch account details, private drafts, scores or uploaded files. Students can see Pending review, Published or Declined under **My résumés → Manage gallery permissions**. Withdrawal deletes the copy and its review, removing it from future gallery requests. It cannot recall copies already saved by visitors.
+
+The reviewer list starts empty. A database operator can grant access to an existing, trusted account after independently checking its identity. Registration does not verify email ownership. Use a strong, unique password for a reviewer. In the project database, replace the example ID below with the verified user ID. Run only the command for the action you want.
+
+```sql
+-- Grant review access to the verified account.
+INSERT INTO gallery_reviewers (user_id) VALUES (123) ON CONFLICT DO NOTHING;
+
+-- Revoke that account's access.
+DELETE FROM gallery_reviewers WHERE user_id = 123;
+```
+
+Sign in as the reviewer and open **Student examples → Review submissions**. The queue shows up to ten oldest pending copies from other students. [GalleryController.java](src/main/java/edu/lastavengers/resume/GalleryController.java) checks reviewer membership on each request. Review the whole copy, including names, IDs and confidential details. Automatic checks flag some contact details and links but cannot detect all identifying information. Decline questionable copies. Reviewers cannot edit a student's copy or publish their own. A declined copy requires a fresh submission to be reconsidered.
+
+## Optional email verification and password reset
+
+For real delivery, set `SPRING_PROFILES_ACTIVE=postgres,delivery` with an authorized mail sender. Set `MAIL_FROM`, `SMTP_HOST`, `SMTP_USERNAME`, `SMTP_PASSWORD` and optionally `SMTP_PORT` (default 587 with STARTTLS). Use environment secrets. Start the jar directly because the dedicated Windows launcher selects only the local postgres profile.
+
+In delivery mode students request a code at registration and choose a password after proving they control the inbox. Existing unverified accounts must use the recovery link on the login page to verify and set a new password. Each new code replaces the previous one, expires after 15 minutes and works once. Requests are limited to one email per account per minute. Password changes expire the user's logged-in sessions on that instance. The local postgres profile alone keeps the original registration flow and hides mail controls.
+
+## Container setup and checks
+
+1. Install Docker with Compose and set a new, unique `DB_PASSWORD` in the shell. The database uses its own named volume, separate from your existing local student accounts.
+2. Run `docker compose up --build` and open [the container demo](http://127.0.0.1:8082). The default configuration only binds to loopback.
+3. Run `docker compose down` to stop the demo and keep the volume. Back up the volume before changing database versions.
+
+The [CI workflow](.github/workflows/test.yml) uses an isolated PostgreSQL service and a mock inbox. For the same test suite locally, set the database environment variables for a disposable PostgreSQL database and run `.\mvnw.cmd "-Dtest=*Test,*IT" package` with JDK 25. No live mail or GitHub account is needed for these tests.
+
+### Before hosting publicly
+
+Keep this build local until the operator has reviewed the permissive password policy, isolated the document parser, configured HTTPS and secure cookies, tested backups and set up mail. Account requests have an in-memory limit of 15 per address per action per minute. Configure proxy limits for shared hosting and use a shared session store before scaling beyond one instance. Configure the deployed GitHub callback separately. No reviewer is assigned automatically.
 
 ## License
 

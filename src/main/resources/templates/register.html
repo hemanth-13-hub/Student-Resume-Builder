@@ -19,12 +19,13 @@
     <label>Email address
       <input type="email" name="email" autocomplete="username" maxlength="254" th:value="${email}" required>
     </label>
-    <label>Password
-      <input type="password" name="password" autocomplete="new-password" minlength="15"
+    <label th:unless="${mailEnabled}">Password
+      <input type="password" name="password" autocomplete="new-password"
              aria-describedby="password-help" required>
     </label>
-    <small id="password-help">Use at least 15 characters. The limit is 72 bytes, so some symbols count for more than one.</small>
-    <button class="action">Create account</button>
+    <small th:unless="${mailEnabled}" id="password-help">We recommend a long, unique password. The limit is 72 bytes, so some symbols count for more than one.</small>
+    <small th:if="${mailEnabled}">Verify your email before choosing a password.</small>
+    <button class="action" th:text="${mailEnabled ? 'Send verification code' : 'Create account'}">Create account</button>
   </form>
   <p>Already registered? <a th:href="${layout == null} ? @{/login} : @{/builder(layout=${layout})}">Log in</a></p>
 </main>

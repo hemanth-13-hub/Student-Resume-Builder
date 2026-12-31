@@ -11,18 +11,40 @@
 <main class="single">
   <div class="preview-heading">
     <span class="eyebrow" th:text="|${layout.title} / Preview|"></span>
-    <form method="post" th:action="@{/builder}">
+    <form id="preview-actions" method="post" th:action="@{/builder}">
       <input th:each="field : ${fields}" type="hidden" th:name="${field.key}" th:value="${field.value}">
       <button class="outline">Edit details</button>
     </form>
   </div>
-  <form th:if="${accountsEnabled}" method="post" th:action="@{/score}" target="_blank" rel="noopener"
-        onsubmit="this.elements.resume.value = document.querySelector('article.sheet').innerText">
+  <div class="downloads">
+    <button class="action" form="preview-actions" formaction="/download/pdf">Download PDF</button>
+    <button class="outline" form="preview-actions" formaction="/download/docx">Download Word (.docx)</button>
+    <form th:if="${accountsEnabled}" method="post" th:action="@{/score}" target="_blank" rel="noopener"
+        id="preview-score">
     <input type="hidden" name="role" th:value="${draft.role}">
     <input type="hidden" name="resume">
-    <button class="action">Check ATS score ↗</button>
-    <p class="hint">Opens a private checklist in a new tab.</p>
-  </form>
+      <button class="outline">Check ATS score ↗</button>
+      <button class="outline" name="review" value="true">Score &amp; review edits ↗</button>
+    </form>
+  </div>
+  <script th:if="${accountsEnabled}">
+    document.getElementById('preview-score').addEventListener('submit', event => {
+      const sheet = document.querySelector('article.sheet');
+      let text = sheet.innerText;
+      if (event.submitter?.name === 'review') {
+        // Include profile destinations when the private copy is converted to plain text.
+        const copy = sheet.cloneNode(true);
+        copy.querySelectorAll('a').forEach(link => {
+          if (link.textContent !== link.href) link.textContent += ' ' + link.href;
+        });
+        sheet.after(copy);
+        text = copy.innerText;
+        copy.remove();
+      }
+      event.currentTarget.elements.resume.value = text;
+    });
+  </script>
+  <p class="error" role="alert" th:if="${exportError}" th:text="${exportError}"></p>
   <article th:fragment="sheet" class="sheet" th:classappend="${layout.name()}"
            th:with="schools=${draft.filledRows(draft.education)}, projects=${draft.filledRows(draft.projects)},
                     jobs=${draft.filledRows(draft.jobs)}, certificates=${draft.filledRows(draft.certificates)}">
@@ -32,35 +54,39 @@
       <span th:if="${draft.present(draft.email)}" th:text="${draft.email}"></span>
       <span th:if="${draft.present(draft.phone)}" th:text="${draft.phone}"></span>
       <span th:if="${draft.present(draft.location)}" th:text="${draft.location}"></span>
-      <a th:if="${draft.validLink(draft.linkedin)}" th:href="${draft.linkedin}" target="_blank" rel="noopener noreferrer">LinkedIn</a>
-      <a th:if="${draft.validLink(draft.portfolio)}" th:href="${draft.portfolio}" target="_blank" rel="noopener noreferrer">Portfolio</a>
+      <a th:if="${draft.validLink(draft.linkedin)}" th:href="${draft.linkedin}" target="_blank" rel="noopener noreferrer" th:text="${layout.professional ? draft.linkedin : 'LinkedIn'}"></a>
+      <a th:if="${draft.validLink(draft.portfolio)}" th:href="${draft.portfolio}" target="_blank" rel="noopener noreferrer" th:text="${layout.professional ? draft.portfolio : 'Portfolio'}"></a>
     </div>
-    <h3>Education</h3>
-    <strong th:text="${draft.present(draft.college) ? draft.college : 'College or university'}"></strong>
-    <p th:text="${draft.educationLine()}"></p>
-    <div th:replace="~{entries :: list(${schools})}"></div>
-    <section th:if="${draft.present(draft.technicalSkills) or draft.present(draft.softSkills)}">
-      <h3>Skills</h3>
-      <p th:if="${draft.present(draft.technicalSkills)}"><strong>Technical skills</strong> · <span th:text="${draft.technicalSkills}"></span></p>
-      <p th:if="${draft.present(draft.softSkills)}"><strong>Soft skills</strong> · <span th:text="${draft.softSkills}"></span></p>
-    </section>
-    <section th:unless="${projects.isEmpty()}">
-      <h3>Projects</h3>
-      <div th:replace="~{entries :: list(${projects})}"></div>
-    </section>
-    <section th:if="${draft.present(draft.experience) or !jobs.isEmpty()}">
-      <h3>Experience</h3>
-      <p class="experience" th:if="${draft.present(draft.experience)}" th:text="${draft.experience}"></p>
-      <div th:replace="~{entries :: list(${jobs})}"></div>
-    </section>
-    <section th:unless="${certificates.isEmpty()}">
-      <h3>Certifications</h3>
-      <div th:replace="~{entries :: list(${certificates})}"></div>
-    </section>
-    <section th:if="${draft.present(draft.achievements)}">
-      <h3>Achievements</h3>
-      <p class="experience" th:text="${draft.achievements}"></p>
-    </section>
+    <th:block th:each="section : ${layout.sections}" th:switch="${section}">
+      <section th:case="'Education'">
+        <h3>Education</h3>
+        <strong th:text="${draft.present(draft.college) ? draft.college : 'College or university'}"></strong>
+        <p th:text="${draft.educationLine()}"></p>
+        <div th:replace="~{entries :: list(${schools})}"></div>
+      </section>
+      <section th:case="'Skills'" th:if="${draft.present(draft.technicalSkills) or draft.present(draft.softSkills)}">
+        <h3>Skills</h3>
+        <p th:if="${draft.present(draft.technicalSkills)}"><strong>Technical skills</strong> · <span th:text="${draft.technicalSkills}"></span></p>
+        <p th:if="${draft.present(draft.softSkills)}"><strong>Soft skills</strong> · <span th:text="${draft.softSkills}"></span></p>
+      </section>
+      <section th:case="'Projects'" th:unless="${projects.isEmpty()}">
+        <h3>Projects</h3>
+        <div th:replace="~{entries :: list(${projects})}"></div>
+      </section>
+      <section th:case="'Experience'" th:if="${draft.present(draft.experience) or !jobs.isEmpty()}">
+        <h3>Experience</h3>
+        <p class="experience" th:if="${draft.present(draft.experience)}" th:text="${draft.experience}"></p>
+        <div th:replace="~{entries :: list(${jobs})}"></div>
+      </section>
+      <section th:case="'Certifications'" th:unless="${certificates.isEmpty()}">
+        <h3>Certifications</h3>
+        <div th:replace="~{entries :: list(${certificates})}"></div>
+      </section>
+      <section th:case="'Achievements'" th:if="${draft.present(draft.achievements)}">
+        <h3>Achievements</h3>
+        <p class="experience" th:text="${draft.achievements}"></p>
+      </section>
+    </th:block>
   </article>
 </main>
 </body>
