@@ -56,7 +56,12 @@
       <span th:if="${draft.present(draft.location)}" th:text="${draft.location}"></span>
       <a th:if="${draft.validLink(draft.linkedin)}" th:href="${draft.linkedin}" target="_blank" rel="noopener noreferrer" th:text="${layout.professional ? draft.linkedin : 'LinkedIn'}"></a>
       <a th:if="${draft.validLink(draft.portfolio)}" th:href="${draft.portfolio}" target="_blank" rel="noopener noreferrer" th:text="${layout.professional ? draft.portfolio : 'Portfolio'}"></a>
+      <a th:if="${draft.validGithub()}" th:href="${draft.github}" target="_blank" rel="noopener noreferrer" th:text="${draft.github}"></a>
     </div>
+    <section th:if="${draft.present(draft.summary)}">
+      <h3>Summary</h3>
+      <p th:text="${draft.summary}"></p>
+    </section>
     <th:block th:each="section : ${layout.sections}" th:switch="${section}">
       <section th:case="'Education'">
         <h3>Education</h3>

@@ -6,6 +6,16 @@ import java.util.Map;
 
 // Each program maps specializations to examples of roles a student can apply for.
 final class ProgramCatalog {
+    static void addTo(org.springframework.ui.Model model) {
+        var programs = suggestions();
+        Map<String, String> tips = new LinkedHashMap<>();
+        programs.values().stream().flatMap(subjects -> subjects.values().stream())
+            .flatMap(List::stream).distinct()
+            .forEach(role -> tips.put(role, RoleGuide.forTitle(ResumeChecklist.words(role)).suggestion()));
+        model.addAttribute("programs", programs);
+        model.addAttribute("roleTips", tips);
+    }
+
     static Map<String, Map<String, List<String>>> suggestions() {
         Map<String, Map<String, List<String>>> programs = new LinkedHashMap<>();
 

@@ -9,7 +9,7 @@ import jakarta.validation.constraints.Email;
 
 public record ResumeDraft(
         String name, @Email String email, String phone, String location,
-        String linkedin, String portfolio, String college, String program,
+        String linkedin, String portfolio, String github, String summary, String college, String program,
         String specialization, String role, String graduation, String cgpa,
         String technicalSkills, String softSkills, String experience, String achievements,
         List<Entry> education, List<Entry> projects, List<Entry> jobs, List<Entry> certificates) {
@@ -67,7 +67,12 @@ public record ResumeDraft(
         }
     }
 
+    public boolean validGithub() {
+        return present(github) && github.matches("(?i)https://github[.]com/[a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?/?");
+    }
+
     boolean linksValid() {
+        if (present(github) && !validGithub()) return false;
         return Stream.concat(Stream.of(linkedin, portfolio),
                 Stream.of(education, projects, jobs, certificates).flatMap(List::stream).map(Entry::link))
             .filter(this::present)

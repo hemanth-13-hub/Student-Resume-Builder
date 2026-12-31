@@ -4,6 +4,8 @@ A Java web project by Last Avengers at Aditya University. Students can compare s
 
 ## Choose a template
 
+Choose a target role to see a writing tip. Your optional summary appears before the template sections. Enter a GitHub profile URL or choose **Use connected profile** under Projects. Connecting alone leaves your résumé unchanged. A manually entered URL does not verify account ownership.
+
 Any student can choose any layout. Empty optional sections disappear. The same section order applies on screen and in the PDF and Word downloads.
 
 | Template | First sections | Style |

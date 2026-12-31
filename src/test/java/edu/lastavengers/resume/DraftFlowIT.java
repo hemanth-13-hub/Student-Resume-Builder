@@ -144,6 +144,7 @@ class DraftFlowIT {
             .andExpect(content().string(not(containsString("name=\"draftId\""))));
         mvc.perform(post("/drafts").with(user(email)).with(csrf())
                 .param("draftTitle", "Summer placement").param("layout", selectedLayout)
+                .param("summary", "Built <tools> for students").param("github", "https://github.com/sam")
                 .param("projects[0].title", "Library").param("projects[1].title", "Book exchange")
                 .param("projects[1].description", "Organized a book fair."))
             .andExpect(status().is3xxRedirection()).andExpect(flash().attribute("saved", true));
@@ -153,6 +154,9 @@ class DraftFlowIT {
             .andExpect(content().string(containsString("Summer placement")))
             .andExpect(content().string(containsString(url + "/delete")));
         mvc.perform(get(url).with(user(email)))
+            .andExpect(content().string(containsString("Built &lt;tools&gt; for students")))
+            .andExpect(content().string(containsString("https://github.com/sam")))
+            .andExpect(content().string(containsString("Describe a Java feature")))
             .andExpect(content().string(containsString("name=\"layout\" value=\"" + selectedLayout + "\"")))
             .andExpect(content().string(containsString("name=\"draftId\" value=\"" + id + "\"")))
             .andExpect(content().string(containsString("value=\"Book exchange\"")))

@@ -7,6 +7,7 @@
   const message = byId('github-message');
   const start = byId('github-start');
   const disconnect = byId('github-disconnect');
+  const useProfile = byId('github-use');
   const retry = byId('github-retry');
   const choices = byId('github-choices');
   const select = byId('github-repo');
@@ -22,6 +23,7 @@
     busy = true;
     panel.hidden = false;
     message.textContent = 'Checking GitHub…';
+    useProfile.hidden = true;
     choices.hidden = start.hidden = retry.hidden = disconnect.hidden = true;
     try {
       const response = await fetch('/github/projects?page=' + next, {redirect: 'error'});
@@ -39,6 +41,16 @@
       }
       connecting = false;
       disconnect.hidden = false;
+      useProfile.hidden = false;
+      useProfile.textContent = 'Use connected profile';
+      useProfile.onclick = () => {
+        const input = byId('github');
+        const url = 'https://github.com/' + data.login;
+        if (input.value && input.value !== url && !window.confirm('Replace the GitHub profile on this résumé?')) return;
+        input.value = url;
+        input.dispatchEvent(new Event('input', {bubbles: true}));
+        useProfile.textContent = 'Profile added';
+      };
       page = next;
       if (page === 1) {
         projects = [];

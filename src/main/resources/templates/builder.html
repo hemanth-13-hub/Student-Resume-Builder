@@ -45,6 +45,7 @@
         <label>City or location<input autocomplete="address-level2" th:field="*{location}"></label>
         <label>LinkedIn<input type="url" placeholder="https://linkedin.com/in/…" th:field="*{linkedin}"></label>
         <label>Portfolio<input type="url" placeholder="https://…" th:field="*{portfolio}"></label>
+        <label>GitHub profile<input type="url" placeholder="https://github.com/username" th:field="*{github}"></label>
       </div>
     </details>
 
@@ -60,7 +61,7 @@
           <label for="specialization">Specialization (optional)</label>
           <input th:field="*{specialization}" placeholder="Enter your specialization">
         </div>
-        <label>Graduation year<input th:field="*{graduation}" placeholder="2027"></label>
+        <label>Graduation month and year<input th:field="*{graduation}" placeholder="June 2027"></label>
         <label>CGPA<input th:field="*{cgpa}" placeholder="8.5/10"></label>
       </div>
       <div class="choice">
@@ -68,6 +69,8 @@
         <input required th:field="*{role}" placeholder="Enter your target role">
       </div>
       <small>Choose Other to enter your own program, specialization or role.</small>
+      <label>Summary (optional)<textarea rows="3" th:field="*{summary}" placeholder="Describe your experience and one result relevant to this role."></textarea></label>
+      <small id="role-tip" role="status"></small>
     </details>
 
     <details th:open="${!draft.filledRows(draft.education).isEmpty()}">
@@ -93,6 +96,7 @@
             <button type="button" id="github-more" hidden>Load more</button>
           </div>
         </div>
+        <button type="button" id="github-use" hidden>Use connected profile</button>
         <button type="button" id="github-disconnect" hidden>Disconnect GitHub</button>
       </div>
       <div th:replace="~{entry-fields :: group('projects', ${draft.projects}, 'project', 'Project name', 'Tools or methods', 'Your contribution and results')}"></div>
@@ -146,6 +150,7 @@
 </th:block>
 <script th:inline="javascript">
   const programs = /*[[${programs}]]*/ {};
+  const roleTips = /*[[${roleTips}]]*/ {};
 </script>
 <script src="/programs.js"></script>
 <script src="/builder.js"></script>

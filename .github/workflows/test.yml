@@ -19,8 +19,8 @@ jobs:
           --health-cmd "pg_isready -U resume_app -d student_resume_builder"
           --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '25'
@@ -28,3 +28,21 @@ jobs:
       - run: sh mvnw -B -ntp '-Dtest=*Test,*IT' package
         env:
           SPRING_DATASOURCE_PASSWORD: isolated_ci_only
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DB_PASSWORD: isolated_ci_only
+    steps:
+      - uses: actions/checkout@v6
+      - name: Start the app with an isolated PostgreSQL database
+        run: docker compose up --build --detach --wait
+      - name: Check the gallery and registration page
+        run: |
+          curl -fsS --retry 20 --retry-all-errors --retry-delay 3 http://127.0.0.1:8082/ -o /tmp/gallery.html
+          grep -F 'data-layout="CLINICAL"' /tmp/gallery.html
+          curl -fsS http://127.0.0.1:8082/register | grep -F 'new-password'
+      - if: failure()
+        run: docker compose logs --tail 60 app
+      - if: always()
+        run: docker compose down --volumes

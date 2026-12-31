@@ -39,10 +39,18 @@ const program = createPicker('program', 'Choose a program');
 const specialization = createPicker('specialization', 'Skip or choose a specialization');
 const role = createPicker('role', 'Choose a target role');
 
+function showTip() {
+  const title = role.input.value.trim();
+  document.getElementById('role-tip').textContent = Object.hasOwn(roleTips, title) ? roleTips[title] : '';
+}
+role.select.addEventListener('change', showTip);
+role.input.addEventListener('input', showTip);
+
 function updateRoles(previousRole = '') {
   const subjects = programs[program.select.value] ?? {};
   const matching = subjects[specialization.select.value] ?? Object.values(subjects).flat();
   role.populate([...new Set(matching)], previousRole, !program.select.value);
+  showTip();
 }
 
 function updateProgram(previousSubject = '', previousRole = '') {

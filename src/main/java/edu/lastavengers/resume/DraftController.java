@@ -52,7 +52,7 @@ class DraftController {
         model.addAttribute("info", new DraftInfo(id, saved.title()));
         model.addAttribute("draft", saved.content());
         model.addAttribute("layout", saved.layout());
-        model.addAttribute("programs", ProgramCatalog.suggestions());
+        ProgramCatalog.addTo(model);
         return "builder";
     }
 

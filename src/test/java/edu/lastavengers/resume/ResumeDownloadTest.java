@@ -80,6 +80,7 @@ class ResumeDownloadTest {
             .andExpect(content().string(containsString("data-layout=\"" + layout + "\"")));
         for (String path : new String[]{"/preview/live", "/preview", "/download/pdf", "/download/docx"}) {
             var result = mvc.perform(sample(path, layout).param("technicalSkills", "Java")
+                    .param("summary", "Organized events for 80 students").param("github", "https://github.com/sam")
                     .param("jobs[0].title", "Assistant").param("certificates[0].title", "Training"))
                 .andExpect(status().isOk()).andReturn().getResponse();
             String output;
@@ -95,7 +96,9 @@ class ResumeDownloadTest {
             } else {
                 output = result.getContentAsString();
             }
-            int previous = -1;
+            int previous = output.indexOf("Organized events for 80 students");
+            assertTrue(previous >= 0, path);
+            assertTrue(output.contains("https://github.com/sam"), path);
             for (String label : headings.split(" ")) {
                 String heading = path.startsWith("/preview") ? "<h3>" + label + "</h3>"
                     : layout.equals("CLINICAL") ? label : label.toUpperCase(java.util.Locale.ROOT);
@@ -142,6 +145,8 @@ class ResumeDownloadTest {
         mvc.perform(post(path).with(csrf())).andExpect(status().is3xxRedirection());
         mvc.perform(post(path).with(user("student"))).andExpect(status().isForbidden());
         mvc.perform(post(path).with(user("student")).with(csrf())).andExpect(status().isBadRequest());
+        mvc.perform(sample(path, "CLASSIC").param("github", "https://github.com.example.org/sam"))
+            .andExpect(status().isBadRequest()).andExpect(view().name("builder"));
         mvc.perform(sample(path, "CLASSIC").param("linkedin", "javascript:alert(1)"))
             .andExpect(status().isBadRequest()).andExpect(view().name("builder"));
     }

@@ -130,7 +130,7 @@ class ResumeController {
                    @RequestParam(defaultValue = "CLASSIC") Layout layout, Model model) {
         model.addAttribute("info", info);
         model.addAttribute("layout", layout);
-        model.addAttribute("programs", ProgramCatalog.suggestions());
+        ProgramCatalog.addTo(model);
         return "builder";
     }
 
@@ -150,6 +150,8 @@ class ResumeController {
             model.addAttribute("error", "Enter your name, college, program and target role.");
         } else if (errors.hasFieldErrors("email")) {
             model.addAttribute("error", "Enter a valid contact email address.");
+        } else if (draft.present(draft.github()) && !draft.validGithub()) {
+            model.addAttribute("error", "Enter a GitHub profile like https://github.com/username or leave it blank.");
         } else if (!draft.linksValid()) {
             model.addAttribute("error", "Use complete links starting with https:// or http://.");
         } else {

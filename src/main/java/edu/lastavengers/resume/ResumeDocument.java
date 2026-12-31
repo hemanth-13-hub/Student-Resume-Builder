@@ -44,8 +44,13 @@ record ResumeDocument(Layout layout, List<Line> lines) {
         if (!contact.isEmpty()) contacts.add(new Part(contact));
         if (draft.present(draft.linkedin())) contacts.add(new Part(layout.isProfessional() ? draft.linkedin() : "LinkedIn", draft.linkedin()));
         if (draft.present(draft.portfolio())) contacts.add(new Part(layout.isProfessional() ? draft.portfolio() : "Portfolio", draft.portfolio()));
+        if (draft.validGithub()) contacts.add(new Part(draft.github(), draft.github()));
         if (!contacts.isEmpty()) lines.add(new Line(Kind.CONTACT, contacts));
 
+        if (draft.present(draft.summary())) {
+            lines.add(new Line(Kind.SECTION, "Summary"));
+            lines.add(new Line(Kind.BODY, draft.summary()));
+        }
         for (String section : layout.getSections()) {
             var content = new ArrayList<Line>();
             switch (section) {
