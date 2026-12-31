@@ -9,9 +9,12 @@
 <body class="workspace">
 <header th:fragment="studentHeader">
   <a href="/" class="brand"><span class="logomark" aria-hidden="true"></span>Student Résumé Builder</a>
-  <form method="post" th:action="@{/logout}">
-    <button class="outline">Log out</button>
-  </form>
+  <div class="account">
+    <a th:if="${accountsEnabled}" href="/drafts">My résumés</a>
+    <form method="post" th:action="@{/logout}">
+      <button class="outline">Log out</button>
+    </form>
+  </div>
 </header>
 <main class="editor">
   <form id="details" method="post" th:action="@{/preview}" th:object="${draft}">
@@ -20,7 +23,17 @@
       <h1>Your details</h1>
       <a class="mobile-jump" href="#live">Live preview ↓</a>
     </div>
-    <p class="hint">Only your name, college, program and target role are required.</p>
+    <p class="hint">Full preview requires your name, college, program and target role.</p>
+    <div th:if="${accountsEnabled}" class="draft-tools">
+      <input th:if="${info.draftId != null}" type="hidden" name="draftId" th:value="${info.draftId}">
+      <label>Draft title
+        <input name="draftTitle" maxlength="100" th:value="${info.draftTitle}" placeholder="e.g. Summer internship">
+      </label>
+      <button class="outline" type="submit" formaction="/drafts" formnovalidate
+              th:text="${info.draftId == null ? 'Save draft' : 'Save changes'}"></button>
+      <small id="save-status" role="status"
+             th:text="${saved == true ? 'Draft saved.' : 'Save anytime, even if your résumé is incomplete.'}"></small>
+    </div>
     <p class="error" role="alert" th:if="${error}" th:text="${error}"></p>
 
     <details open>
@@ -83,7 +96,11 @@
       <summary>Achievements</summary>
       <label>Awards and achievements<textarea rows="3" th:field="*{achievements}" placeholder="One achievement per line"></textarea></label>
     </details>
-    <button class="action full-preview">Preview résumé →</button>
+    <div class="editor-actions">
+      <button class="action full-preview">Preview résumé →</button>
+      <button th:if="${accountsEnabled}" class="outline" type="submit" formaction="/drafts" formnovalidate
+              th:text="${info.draftId == null ? 'Save draft' : 'Save changes'}"></button>
+    </div>
   </form>
 
   <aside id="live" aria-label="Live preview">

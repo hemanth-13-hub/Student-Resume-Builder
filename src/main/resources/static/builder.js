@@ -1,11 +1,14 @@
 const form = document.getElementById('details');
 const paper = document.getElementById('paper');
 const statusMessage = document.getElementById('preview-status');
+const saveStatus = document.getElementById('save-status');
 let timer;
 let pending;
 
 // Only the latest form state should update the preview, even on a slow connection.
-function schedulePreview() {
+function schedulePreview(event) {
+  if (saveStatus && event?.type !== 'pageshow') saveStatus.textContent = 'Unsaved changes';
+  if (event?.target.name === 'draftTitle') return;
   clearTimeout(timer);
   pending?.abort();
   timer = setTimeout(refreshPreview, 300);

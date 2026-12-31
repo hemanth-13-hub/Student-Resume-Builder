@@ -203,7 +203,9 @@ dialog form { display: inline; }
 .entries button { padding: .35rem 0; font-size: .86rem; background: none; border: none; font-weight: 650; }
 .entries button:hover { text-decoration: underline; }
 .remove-entry { color: #96372c; }
-.full-preview { width: 100%; margin-top: 1rem; }
+.editor-actions { display: flex; flex-wrap: wrap; margin-top: 1rem; gap: .75rem; }
+.full-preview { flex: 1 1 12rem; }
+.editor-actions .outline { flex: 1 1 7rem; min-height: 2.6rem; }
 #live { position: sticky; top: 1rem; }
 #preview-status:empty { display: none; }
 #paper { max-height: calc(100vh - 6rem); overflow: auto; box-shadow: 0 10px 35px #263a2912; }
@@ -214,6 +216,25 @@ dialog form { display: inline; }
 .EDITORIAL .contact { justify-content: center; }
 .resume-entry { margin-bottom: 1rem; }
 .resume-entry p { margin: .15rem 0; }
+.workspace .account { gap: 1rem; }
+.workspace .account a, .draft-row a { color: inherit; font-size: .87rem; font-weight: 650; text-underline-offset: .25em; }
+.draft-tools, .draft-row { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem 1rem; }
+.draft-tools { background: #e8eee5; border-radius: 8px; padding: 1rem; margin-bottom: 1.3rem; }
+#details .draft-tools label { flex: 1 1 11rem; margin: 0; }
+.draft-tools button { min-height: 2.6rem; }
+.draft-tools small { flex-basis: 100%; margin: 0; }
+.library .editor-heading { flex-wrap: wrap; margin-bottom: 1.5rem; }
+.library .action { font-size: .9rem; }
+.draft-list { list-style: none; margin: 0; padding: 0; overflow-wrap: anywhere; }
+.draft-list li { padding: 1.3rem 0; border-top: 1px solid #cbd3c8; }
+.draft-row { justify-content: space-between; align-items: center; }
+.draft-row div { flex: 1; min-width: 0; }
+.draft-row a { text-decoration: none; }
+.draft-row h2 { font-size: 1.55rem; margin: 0; }
+.draft-list details { font-size: .86rem; margin-top: .75rem; color: #96372c; }
+.draft-list summary { cursor: pointer; width: fit-content; }
+.draft-list .outline { border-color: currentColor; }
+.draft-list .outline:hover { background: #f9e7e0; }
 @media (max-width: 900px) {
   .editor { grid-template-columns: minmax(0, 1fr); width: min(90%, 640px); gap: 2rem; }
   .mobile-jump { display: inline; }

@@ -11,6 +11,7 @@
   <a href="/" class="brand"><span class="logomark" aria-hidden="true"></span>Student Résumé Builder</a>
   <nav aria-label="Main">
     <a href="#templates">Templates</a>
+    <a th:if="${accountsEnabled and signedIn}" href="/drafts">My résumés</a>
     <a href="#guide">How it works</a>
   </nav>
   <div class="account" th:unless="${signedIn}">

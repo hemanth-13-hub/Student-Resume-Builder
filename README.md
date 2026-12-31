@@ -1,6 +1,6 @@
 # Student Résumé Builder
 
-A Java web project by Last Avengers at Aditya University. Visitors can compare Academic Classic, Modern Minimal and Editorial. After signing in, students can build a résumé and see a live preview in their chosen layout. PostgreSQL stores student accounts. Résumés are unsaved, so leaving the editor or closing the tab can lose your work.
+A Java web project by Last Avengers at Aditya University. Visitors can compare Academic Classic, Modern Minimal and Editorial. Students can sign in, build a résumé with a live preview and save multiple drafts with PostgreSQL. The database-free demo supports previews only.
 
 ## Run the Windows demo without a database
 
@@ -21,7 +21,7 @@ Open <http://127.0.0.1:8080>. Try the arrows under the sample résumé. Choose *
 
 ## Register and log in with PostgreSQL
 
-The `postgres` profile creates the `users` table if needed and enables individual accounts. Stop the demo first if it is using port 8080.
+The `postgres` profile creates the `users` and `resume_drafts` tables if needed. Stop the demo first if it is using port 8080.
 
 On the Windows machine with the dedicated project database, run this command in PowerShell. The local launcher starts PostgreSQL if needed and reads the app credential using your Windows account.
 
@@ -31,7 +31,7 @@ powershell.exe -NoProfile -File "$env:LOCALAPPDATA\StudentResumeBuilder\Start-Re
 
 Open <http://127.0.0.1:8080>, choose a template and select **Register**. Enter an email address and a password of at least 15 characters, up to 72 UTF-8 bytes. The form checks email syntax. Inbox verification is a later step. After registration, log in with the same email and password. The builder opens with your selected template. Use **Log out** to end the session.
 
-For a separate installation, create a dedicated database named `student_resume_builder` with `resume_app` as its owner. This login needs permission to create the table and index. The default connection uses `127.0.0.1:55432`. Set `SPRING_DATASOURCE_URL` to your JDBC URL if your server uses another address or port. To start the app with your own password in PowerShell, run:
+For a separate installation, create a dedicated database named `student_resume_builder` with `resume_app` as its owner. This login needs permission to create tables and indexes. The default connection uses `127.0.0.1:55432`. Set `SPRING_DATASOURCE_URL` to your JDBC URL if your server uses another address or port. To start the app with your own password in PowerShell, run the following commands.
 
 ```powershell
 $env:SPRING_PROFILES_ACTIVE = 'postgres'
@@ -42,6 +42,23 @@ try { .\mvnw.cmd spring-boot:run } finally {
 ```
 
 Spring Boot uses the JDBC driver to open a connection. The `DatabaseCheck` class asks PostgreSQL for its database name with `SELECT current_database()`. Look for `Connected to PostgreSQL database student_resume_builder` in the startup output.
+
+## Save and manage résumés
+
+1. Choose a template, sign in and enter any details you have. Give the draft a title such as **Summer internship**. This title only appears in the editor and your draft list.
+2. Select **Save draft** even if the résumé is incomplete. A blank title defaults to your target role or **Untitled résumé**. Wait for **Draft saved** before leaving. Saving is manual.
+3. After signing back in, open **My résumés** and select **Edit** to restore the form and template. Use **Save changes** to update that draft. If you edit the same draft in two tabs, the last save wins.
+4. Choose **New résumé** for a separate application. To remove a draft, expand **Delete draft**, check the title and confirm permanent deletion.
+
+### How Java keeps each student's drafts separate
+
+[DraftController.java](src/main/java/edu/lastavengers/resume/DraftController.java) looks up the signed-in student's account ID. The contact email on the résumé can be different. PostgreSQL links each draft to its account through the `owner_id` column.
+
+[DraftRepository.java](src/main/java/edu/lastavengers/resume/DraftRepository.java) uses Spring's `JdbcTemplate` to run SQL. Jackson converts the Java record into JSON so the nested projects, certificates and other entries fit in a PostgreSQL `jsonb` column. The draft list reads only the title, template, ID and update time.
+
+For example, the delete query is `DELETE FROM resume_drafts WHERE owner_id = ? AND id = ?`. Java supplies the signed-in account ID first and the draft ID second. Both must match the same row. The same ownership check applies when opening or updating a draft.
+
+With PostgreSQL running and the database password set, run `.\mvnw.cmd "-Dtest=UserRepositoryIT,AccountFlowIT,ResumePreviewTest,DraftFlowIT" test`. [DraftFlowIT.java](src/test/java/edu/lastavengers/resume/DraftFlowIT.java) checks that a second student cannot list, read, edit or delete someone else's drafts. Test rows are rolled back.
 
 ## How Java stores a user
 
@@ -82,7 +99,7 @@ You can also choose **MBBS**, skip specialization and select **Public Health Int
 - [ResumeController.java](src/main/java/edu/lastavengers/resume/ResumeController.java) passes the catalog and current draft to [builder.html](src/main/resources/templates/builder.html). Thymeleaf includes the catalog in the page.
 - [programs.js](src/main/resources/static/programs.js) updates the menus when a selection changes. It copies the selected or typed values into the form fields that Java reads for the preview.
 
-Saved drafts, exports, GitHub linking and role-based feedback are later milestones.
+Exports, GitHub linking and role-based feedback are later milestones.
 
 ## License
 

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>My résumés · Student Résumé Builder</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="workspace">
+<header th:replace="~{builder :: studentHeader}"></header>
+<main class="single library">
+  <div class="editor-heading">
+    <h1>My résumés</h1>
+    <a class="action" href="/#templates">+ New résumé</a>
+  </div>
+  <p role="status" th:if="${deleted}">Draft deleted.</p>
+  <p class="hint" th:if="${drafts.isEmpty()}">No drafts yet. Choose a template, enter your details and select Save draft.</p>
+  <ul class="draft-list" th:unless="${drafts.isEmpty()}">
+    <li th:each="item : ${drafts}">
+      <div class="draft-row">
+        <div>
+          <h2 th:text="${item.title}"></h2>
+          <small><span th:text="${item.layout.title}"></span> · Updated
+            <time th:datetime="${item.updatedAt}" th:text="${item.updatedAt}"></time>
+          </small>
+        </div>
+        <a class="outline" th:href="@{/drafts/{id}(id=${item.id})}" th:aria-label="|Edit ${item.title}|">Edit</a>
+      </div>
+      <details>
+        <summary>Delete draft</summary>
+        <form method="post" th:action="@{/drafts/{id}/delete(id=${item.id})}">
+          <p>Delete “<span th:text="${item.title}"></span>”? This cannot be undone.</p>
+          <button class="outline">Yes, delete permanently</button>
+        </form>
+      </details>
+    </li>
+  </ul>
+</main>
+<script>
+  for (const time of document.querySelectorAll('time')) {
+    time.textContent = new Date(time.dateTime).toLocaleString(undefined, {dateStyle: 'medium', timeStyle: 'short'});
+  }
+</script>
+</body>
+</html>
