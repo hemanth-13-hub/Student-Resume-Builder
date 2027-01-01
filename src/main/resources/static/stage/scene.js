@@ -456,7 +456,6 @@ export async function createScene(canvas, cards, themes, active, progress, turnM
       }
       flipped=false;
       if (!visible) { setPages(index); current=index; labelBadges(); flipped=true; turn=-turnMs; }
-      else return turn;
     },
     scroll(value) { travel=value; clearHover(); },
     stop() {

@@ -1,6 +1,4 @@
 // Shared by the server-rendered gallery and the account-free export.
-import { createHeadline } from './headline.js';
-
 const $ = selector => document.querySelector(selector);
 const all = selector => [...document.querySelectorAll(selector)];
 const samples = all('.papers [data-sample]');
@@ -33,6 +31,23 @@ const descriptions = {
   RESEARCH: 'Show education, research projects and achievements together.',
   PORTFOLIO: 'Lead with your projects, skills and achievements.'
 };
+// Three lines on the desktop. The first two phrases share a line on a phone.
+const headlines = {
+  CLASSIC: ['Your first', 'résumé,', 'made simple.'],
+  ENGINEERING: ['Show what', 'you built', 'and how.'],
+  EDITORIAL: ['Your story,', 'in your', 'own words.'],
+  MODERN: ['Your skills,', 'clear at', 'a glance.'],
+  CLINICAL: ['Show how', 'you care', 'for patients.'],
+  BUSINESS: ['Make your', 'results', 'stand out.'],
+  RESEARCH: ['From a', 'question', 'to a finding.'],
+  PORTFOLIO: ['Put your', 'best work', 'up front.']
+};
+const words = document.createElement('span');
+words.className = 'headline-words';
+const phrases = ['span','span','em'].map(tag => document.createElement(tag));
+words.append(phrases[0], ' ', phrases[1], ' ', document.createElement('br'), phrases[2]);
+$('.intro h1').replaceChildren(words);
+
 let active = Math.max(0, choices.findIndex(link => link.search === location.search ||
   (!location.search && link.getAttribute('aria-current') === 'true')));
 let scene;
@@ -44,7 +59,6 @@ const clamp = n => Math.min(1, Math.max(0,n));
 // The preview, gallery and countdown restart together after a manual pick.
 const rotationMs = 5000;
 const turnMs = 1250;
-const headline = createHeadline($('.intro h1'), turnMs);
 const controls = all('.autoplay');
 let paused = reduced.matches;
 let timer;
@@ -91,6 +105,7 @@ function select(index, direction, source = 'manual') {
   $('#chosen').setAttribute('aria-live', live);
   $('#current').textContent = $('#chosen').textContent = name;
   $('#description').textContent = descriptions[key];
+  phrases.forEach((part,i) => { part.textContent = headlines[key][i]; });
   title.replaceChildren();
   for (const word of name.split(' ')) {
     const line = document.createElement('span');
@@ -99,8 +114,7 @@ function select(index, direction, source = 'manual') {
   }
   title.classList.toggle('one', !name.includes(' '));
   title.classList.toggle('long', name.length > 9 && !name.includes(' '));
-  const animate = source !== 'initial' && previous !== active && !reduced.matches;
-  if (animate) {
+  if (source !== 'initial' && previous !== active && !reduced.matches) {
     title.animate([
       {opacity:0, translate:(direction*42)+'px 20px', filter:'blur(12px)', scale:'.86'},
       {opacity:1, translate:'0 0', filter:'blur(0)', scale:'1'}
@@ -114,8 +128,7 @@ function select(index, direction, source = 'manual') {
     button.style.setProperty('--depth', Math.abs(offset));
   });
   if (source === 'manual') history.replaceState(null, '', choice.search + location.hash);
-  const start = scene?.choose(active, direction) ?? performance.now();
-  headline.change(key, theme.tone, direction, animate, start);
+  scene?.choose(active, direction);
   if (source !== 'initial') scheduleRotation();
 }
 
@@ -204,7 +217,7 @@ window.addEventListener('scroll', () => {
   if (!waiting) requestAnimationFrame(scrollPose);
   waiting = true;
 },{passive:true});
-window.addEventListener('resize', () => { headline.finish(); scrollPose(); });
+window.addEventListener('resize',scrollPose);
 scrollPose();
 
 const loader = $('#loader');
@@ -243,7 +256,7 @@ async function start() {
 }
 $('#scene').addEventListener('webglcontextlost',fallback);
 reduced.addEventListener('change', () => {
-  if (reduced.matches) { paused = true; headline.finish(); fallback(); }
+  if (reduced.matches) { paused = true; fallback(); }
   scrollPose();
   scheduleRotation();
 });
