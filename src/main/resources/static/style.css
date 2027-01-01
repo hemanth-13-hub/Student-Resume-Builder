@@ -309,7 +309,7 @@ dialog form { display: inline; }
   border-color: #c8dacf;
   box-shadow: 0 4px 12px -4px #133c2c26;
 }
-.picker > div { width: 150px; font-size: .94rem; text-align: center; }
+.picker > div { width: 200px; font-size: .94rem; text-align: center; }
 .choices { justify-content: center; }
 .choices a { display: grid; place-items: center; width: 25px; height: 25px; }
 .choices a::before { content: ""; width: 8px; height: 8px; background: #aabeaf; border-radius: 8px; }
@@ -399,7 +399,7 @@ footer { color: var(--muted); padding-block: 1.6rem; }
   .glints { left: 104%; top: -5%; }
   .pencil { width: 6.3%; left: 103%; }
   .picker { gap: .55rem; margin-top: 2.5rem; }
-  .picker > div { width: 144px; }
+  .picker > div { width: min(192px, 54vw); }
   .choices a { width: 24px; }
   footer { justify-content: center; }
 }
@@ -594,6 +594,11 @@ footer { color: var(--muted); padding-block: 1.6rem; }
   .action, .home .account .outline { background:#0c7056; color:white; }
   .action:hover, .home .account .outline:hover { background:#095441; }
   .intro em, .eyebrow, .scoring h3 { color:var(--green); }
+  #guide { background:var(--mint); border-color:var(--line); }
+  #guide li::before, #details details[open] summary::after { color:var(--paper); }
+  .draft-list .outline:hover { color:#672a20; }
+  .edit-pair del { color:#ffbaad; }
+  .edit-pair ins { color:var(--green); }
   .intro p, .hint, .preview-heading { color:var(--muted); }
   .remove-entry, .draft-list details { color:#ffbaad; }
   .sheet { color-scheme:light; --ink:#10372f; --green:#09684e; --forest:#094c3b; --line:#d6e2da; --muted:#51675f; }
