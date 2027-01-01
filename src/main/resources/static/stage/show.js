@@ -6,7 +6,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const base = $('.intro .builder-link').getAttribute('href').split('?')[0];
 // The two carousels use this order, even with markup from an older server.
 const palettes = {
-  CLASSIC:     {name:'Midnight Emerald',            night:'#021d19', tone:'#47efb0', glow:'#00b784'},
+  CLASSIC:     {name:'Midnight Emerald',            night:'#071d16', tone:'#5ebe97', glow:'#2e7d5b'},
   ENGINEERING: {name:'Arctic Ice',                  night:'#061b2d', tone:'#adf2ff', glow:'#3dbcff'},
   EDITORIAL:   {name:'Sunset Coral',                night:'#2d1113', tone:'#ff9480', glow:'#ff5942'},
   MODERN:      {name:'Amethyst',                    night:'#1b0d31', tone:'#c296ff', glow:'#9742f6'},

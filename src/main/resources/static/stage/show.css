@@ -1,12 +1,12 @@
 /* Only the gallery uses the dark stage. Editor and account pages keep their own theme. */
-@property --night { syntax: "<color>"; inherits: true; initial-value: #021d19; }
-@property --tone { syntax: "<color>"; inherits: true; initial-value: #47efb0; }
-@property --glow { syntax: "<color>"; inherits: true; initial-value: #00b784; }
+@property --night { syntax: "<color>"; inherits: true; initial-value: #071d16; }
+@property --tone { syntax: "<color>"; inherits: true; initial-value: #5ebe97; }
+@property --glow { syntax: "<color>"; inherits: true; initial-value: #2e7d5b; }
 .cinema {
   /* Midnight Emerald also works before the template selector loads. */
-  --night: #021d19;
-  --tone: #47efb0;
-  --glow: #00b784;
+  --night: #071d16;
+  --tone: #5ebe97;
+  --glow: #2e7d5b;
   --base: color-mix(in srgb, var(--night) 56%, #020507);
   --panel: color-mix(in srgb, var(--night), var(--tone) 5%);
   --mist: color-mix(in srgb, var(--tone) 30%, white);
@@ -258,6 +258,90 @@
   box-shadow:inset 0 5px 13px var(--mist),0 -3px 10px var(--mist),0 -18px 48px var(--glow),0 -34px 140px var(--shade); }
 .horizon::before { content:''; position:absolute; inset:-9% 23% 90%; background:radial-gradient(ellipse,#fff 1%,var(--mist) 9%,var(--shine) 34%,transparent 64%); }
 .cinema footer { background:var(--night); border-top:1px solid #ffffff26; }
+
+/* Academic Classic • Midnight Emerald. Keep the light behind the content and
+   let it fade with the camera turn when another template is selected. */
+.cinema[data-theme="Midnight Emerald"] {
+  --panel: #0e3b2e;
+  --shade: #174d38;
+  --mist: #d6f7e8;
+}
+.cinema .hero::before {
+  --bloom: #d6f7e8, #5ebe97 7%, #2e7d5bcc 22%, #2e7d5b66 40%, #174d383d 63%, transparent;
+  --spot: 71% 48%;
+  --floor: 71% 82%;
+  --light-height: 22%;
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .68s;
+  filter: saturate(1.9);
+  background:
+    radial-gradient(circle 11vw at -.5% var(--light-height), var(--bloom)),
+    radial-gradient(circle 11vw at 100.5% var(--light-height), var(--bloom)),
+    radial-gradient(circle 11vw at -.5% 76%, var(--bloom)),
+    radial-gradient(circle 11vw at 100.5% 76%, var(--bloom)),
+    radial-gradient(ellipse 37% 8% at var(--floor), #5ebe9780, transparent 84%),
+    radial-gradient(ellipse 36% 54% at var(--spot), #2e7d5b96, #0e3b2e63 63%, transparent),
+    linear-gradient(100deg, #071d1640, #010b09c9 43%, #010b0952);
+  mask-image: linear-gradient(transparent, black 13% 84%, transparent);
+}
+.cinema[data-theme="Midnight Emerald"] .hero::before { opacity: 1; }
+.cinema[data-theme="Midnight Emerald"] .kicker { color: var(--mist); }
+.cinema[data-theme="Midnight Emerald"] .kicker::before { background: linear-gradient(90deg, transparent, var(--tone)); }
+.cinema[data-theme="Midnight Emerald"] .kicker::after {
+  content: "";
+  display: inline-block;
+  vertical-align: middle;
+  width: 2.1rem;
+  height: 1px;
+  margin-left: .7rem;
+  background: linear-gradient(90deg, var(--tone), transparent);
+}
+.cinema[data-theme="Midnight Emerald"] .backtype {
+  color: var(--mist);
+  text-shadow: 0 0 24px #5ebe975e, 0 3px 22px #071d16;
+}
+@media (forced-colors: none) {
+  .cinema[data-theme="Midnight Emerald"] :is(.intro em,.backtype span:last-child) {
+    background: linear-gradient(165deg, var(--mist) 12%, var(--tone) 74%, var(--mist) 109%);
+    background-clip: text;
+    color: transparent;
+    text-shadow: 0 0 30px #5ebe974a;
+    filter: saturate(1.35);
+  }
+}
+.cinema[data-theme="Midnight Emerald"] :is(.action,.account .outline) {
+  color: var(--night);
+  border-color: var(--mist);
+  background: linear-gradient(165deg, var(--mist), var(--tone) 86%);
+  filter: saturate(1.35);
+  box-shadow: inset 0 2px 5px #fff9, inset 0 -5px 13px #2e7d5b4d,
+    0 5px 16px #0005, 0 0 29px #5ebe9738;
+}
+.cinema[data-theme="Midnight Emerald"] :is(.intro .outline,.picker button,.browse button) {
+  color: var(--mist);
+  border-color: #5ebe9799;
+  background: linear-gradient(172deg, var(--shade), var(--panel) 38%, var(--night) 90%);
+  box-shadow: inset 0 2px 5px #5ebe9761, 0 4px 14px #0004;
+}
+.cinema[data-theme="Midnight Emerald"] :is(.action,.outline,.picker button,.browse button):hover {
+  border-color: var(--mist);
+  filter: saturate(1.35) brightness(1.15);
+  box-shadow: inset 0 2px 6px #d6f7e875, 0 0 26px #5ebe9766;
+}
+.cinema[data-theme="Midnight Emerald"] .choices a[aria-current=true]::before {
+  background: var(--mist);
+  box-shadow: 0 0 12px var(--tone);
+}
+@media (min-width:1051px) and (min-aspect-ratio: 19/10) {
+  .cinema[data-theme="Midnight Emerald"] .intro { padding-block: 1.25rem; }
+  .cinema[data-theme="Midnight Emerald"] .intro p { margin-block: 1.35rem; }
+}
+
 @media(max-width:1050px) {
   .cinema .actions { gap:.55rem; }
   .cinema .actions > * { padding:.82em 1em; font-size:.82rem; }
@@ -269,6 +353,7 @@
   .cinema .picker { gap:.6rem; }
 }
 @media(max-width:760px) {
+  .cinema .hero::before { --spot:50% 70%; --floor:50% 88%; --light-height:13%; }
   .cinema header { padding:1rem 4%; gap:.8rem; min-height:auto; }
   .cinema header .brand { font-size:1rem; width:auto; }
   .cinema header .outline { font-size:.77rem; min-height:36px; padding:.58em 1.1em; }
@@ -321,5 +406,5 @@
   .cinema .picker > div { width:176px; }
 }
 @media(prefers-reduced-motion:reduce) {
-  .cinema,.cinema * { transition:none!important; animation:none!important; }
+  .cinema,.cinema *,.cinema .hero::before { transition:none!important; animation:none!important; }
 }
