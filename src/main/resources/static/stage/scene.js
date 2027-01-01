@@ -70,7 +70,7 @@ function glowMap() {
   return new T.CanvasTexture(image);
 }
 
-export async function createScene(canvas, cards, colors, active, progress) {
+export async function createScene(canvas, cards, themes, active, progress) {
   const compact = matchMedia('(max-width: 760px), (pointer: coarse)').matches;
   const context = canvas.getContext('webgl2',{alpha:true, antialias:!compact, powerPreference:'low-power'});
   if (!context) throw new Error('WebGL is unavailable');
@@ -94,8 +94,10 @@ export async function createScene(canvas, cards, colors, active, progress) {
     progress(35 + 7*maps.length);
     if (maps.length%2===0) await new Promise(requestAnimationFrame);
   }
-  const theme = colors.map(c=>new T.Color(c));
-  const tint = theme[active()].clone();
+  const tones = themes.map(theme => new T.Color(theme.tone));
+  const glows = themes.map(theme => new T.Color(theme.glow));
+  const tint = tones[active()].clone();
+  const light = glows[active()].clone();
   const halo = glowMap();
   const material = (color,props={})=>new T.MeshStandardMaterial({color,...props});
   function mesh(parent,shape,surface,x=0,y=0,z=0) {
@@ -214,11 +216,11 @@ export async function createScene(canvas, cards, colors, active, progress) {
       const ctx=map.image.getContext('2d');
       ctx.clearRect(0,0,256,160);
       const gradient=ctx.createLinearGradient(0,0,256,180);
-      gradient.addColorStop(0,colors[current]);
-      gradient.addColorStop(.9,'#11172d');
+      gradient.addColorStop(0,themes[current].tone);
+      gradient.addColorStop(.9,themes[current].glow);
       ctx.fillStyle=gradient;
       ctx.beginPath(); ctx.roundRect(6,8,244,140,24); ctx.fill();
-      ctx.fillStyle='#030b23bb';
+      ctx.fillStyle=themes[current].night+'e6';
       ctx.beginPath(); ctx.roundRect(9,11,236,126,20); ctx.fill();
       ctx.fillStyle='white'; ctx.font='bold 64px Arial'; ctx.textAlign='center';
       ctx.fillText(labels[i],127,96,207);
@@ -277,7 +279,8 @@ export async function createScene(canvas, cards, colors, active, progress) {
       flipped=true;
     }
     const mix=1-Math.exp(-dt/118);
-    tint.lerp(theme[target],mix);
+    tint.lerp(tones[target],mix);
+    light.lerp(glows[target],mix);
     dx+=(mx-dx)*mix; dy+=(my-dy)*mix;
     const scale=Math.max(1,.96/camera.aspect);
     camera.position.set(dx*1.34+direction*.74*pulse+travel*3, -1.52+dy*.56+travel*2.3, (10.6+pulse*.64-2.2*travel)*scale);
@@ -327,11 +330,11 @@ export async function createScene(canvas, cards, colors, active, progress) {
     stars.material.color.copy(tint);
     line.color.copy(tint);
     edge.color.copy(tint).lerp(white,.73);
-    floor.material.color.copy(tint);
+    floor.material.color.copy(light);
     bloom.material.color.copy(tint);
-    surface.color.copy(tint).multiplyScalar(.19);
+    surface.color.copy(light).multiplyScalar(.24);
     rim.color.copy(tint);
-    glow.color.copy(tint);
+    glow.color.copy(light);
     glow.intensity=5+pulse*7;
     rim.intensity=42+pulse*27;
     renderer.render(world,camera);

@@ -6,7 +6,18 @@ const cards = all('.deck button');
 const samples = all('.papers [data-sample]');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const base = $('.intro .builder-link').getAttribute('href').split('?')[0];
-const colors = ['#46ffc0','#58caff','#ffb467','#679fff','#55f4ee','#ffd168','#53e3c9','#ff963e'];
+// Keep the colors attached to the layout, even if the carousel is reordered.
+const palettes = {
+  CLASSIC:     {name:'Midnight Emerald',            night:'#021d19', tone:'#47efb0', glow:'#00b784'},
+  MODERN:      {name:'Arctic Ice',                  night:'#061b2d', tone:'#adf2ff', glow:'#3dbcff'},
+  EDITORIAL:   {name:'Sunset Coral',                night:'#2d1113', tone:'#ff9480', glow:'#ff5942'},
+  ENGINEERING: {name:'Amethyst',                    night:'#1b0d31', tone:'#c296ff', glow:'#9742f6'},
+  CLINICAL:    {name:'Pistachio',                   night:'#12220f', tone:'#c3ef98', glow:'#84c950'},
+  BUSINESS:    {name:'Champagne Gold',              night:'#251c0d', tone:'#ffe1a1', glow:'#e3a647'},
+  RESEARCH:    {name:'Lavender',                    night:'#191838', tone:'#e1d5ff', glow:'#a79afc'},
+  PORTFOLIO:   {name:'Sunset Coral + Champagne Gold', night:'#30180e', tone:'#ffcb86', glow:'#ff7259'}
+};
+const themes = choices.map(choice => palettes[choice.dataset.layout] ?? palettes.CLASSIC);
 const descriptions = [
   'Education first, with a serif name and green headings.',
   'Clean type and blue section headings highlight your education and skills.',
@@ -32,7 +43,11 @@ function select(index, direction, initial = false) {
   const name = choice.getAttribute('aria-label');
   const key = choice.dataset.layout;
   const next = sampleFor(key);
-  document.body.style.setProperty('--tone', colors[active]);
+  const theme = themes[active];
+  document.body.dataset.theme = theme.name;
+  document.body.style.setProperty('--night', theme.night);
+  document.body.style.setProperty('--tone', theme.tone);
+  document.body.style.setProperty('--glow', theme.glow);
   for (const sample of samples) sample.hidden = sample !== next;
   next.className = 'sheet ' + key;
   for (const item of choices) item.setAttribute('aria-current', String(item === choice));
@@ -171,7 +186,7 @@ async function start() {
     progress(25);
     await document.fonts.ready;
     progress(35);
-    scene = await module.createScene($('#scene'), cards, colors, () => active, progress);
+    scene = await module.createScene($('#scene'), cards, themes, () => active, progress);
     if (reduced.matches) return fallback();
     document.body.classList.add('ready');
     scrollPose();
