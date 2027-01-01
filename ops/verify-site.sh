@@ -11,12 +11,13 @@ fail() { echo "Failed: $1" >&2; exit 1; }
 request() {
   # Never follow redirects or send credentials. Keep response headers in memory only.
   curl -q --silent --show-error --connect-timeout 5 --max-time 15 \
-    --output /dev/null --dump-header - "$1" | tr -d '\r'
+    --header 'Accept: text/html' --output /dev/null --dump-header - "$1" | tr -d '\r'
 }
 check_redirect() {
-  local headers destination
+  local headers destination status
   headers=$(request "$1")
-  grep -Eq "^HTTP/[^ ]+ $2( |$)" <<< "$headers" || fail "$1 redirect status"
+  status=$(awk '/^HTTP\// {code=$2} END {print code}' <<< "$headers")
+  [[ "$status" == "$2" ]] || fail "$1 expected $2, received $status"
   destination=$(awk 'tolower($1) == "location:" {print $2}' <<< "$headers")
   if [[ "$2" == 302 && "$destination" == "/login" ]]; then destination="$base/login"; fi
   [[ "$destination" == "$3" ]] || fail "$1 redirect destination"
