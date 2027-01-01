@@ -63,6 +63,7 @@ class ScoreController {
             if (resume.length() > 20000) throw new IllegalArgumentException("Use up to 20,000 characters of résumé text.");
             checks = AtsRubric.assess(resume, role, hardSkills, softSkills, experienced, document);
             model.addAttribute("wordFile", uploaded && document.pages() == 0);
+            model.addAttribute("pdfFile", uploaded && document.pages() > 0);
             model.addAttribute("jobTerms", !hardSkills.isBlank() || !softSkills.isBlank());
         } catch (IllegalArgumentException invalid) {
             model.addAttribute("error", invalid.getMessage());

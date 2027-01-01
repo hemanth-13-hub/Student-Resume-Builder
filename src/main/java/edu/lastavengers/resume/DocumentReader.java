@@ -7,9 +7,6 @@ import java.util.concurrent.*;
 import java.util.regex.Pattern;
 
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
-import org.openpdf.text.pdf.PdfName;
-import org.openpdf.text.pdf.PdfReader;
-import org.openpdf.text.pdf.parser.PdfTextExtractor;
 import org.springframework.web.multipart.MultipartFile;
 
 /** Parse student files in a short-lived JVM with a bounded heap, using pipes instead of saved files. */
@@ -103,6 +100,8 @@ final class DocumentReader {
     // Worker entry point. No Spring context, persistence or account credentials.
     static void run() {
         try (var input = new DataInputStream(System.in); var output = new DataOutputStream(System.out)) {
+            // Keep library diagnostics out of the binary reply and never log uploaded text.
+            System.setOut(new PrintStream(OutputStream.nullOutputStream()));
             boolean pdf = input.readBoolean();
             byte[] bytes = input.readNBytes(LIMIT);
             if (bytes.length >= LIMIT) return;
@@ -118,27 +117,7 @@ final class DocumentReader {
     private static Result pdf(byte[] bytes) throws IOException {
         if (bytes.length < 5 || bytes[0] != '%' || bytes[1] != 'P' || bytes[2] != 'D'
                 || bytes[3] != 'F' || bytes[4] != '-') throw new IOException();
-        try (var reader = new PdfReader(bytes)) {
-            if (reader.isEncrypted()) throw new IOException();
-            int pages = reader.getNumberOfPages();
-            if (pages > 2) return new Result("", -1, List.of());
-            var parser = new PdfTextExtractor(reader);
-            StringBuilder text = new StringBuilder();
-            boolean images = false;
-            for (int page = 1; page <= pages; page++) {
-                String part = parser.getTextFromPage(page);
-                if (part.codePoints().noneMatch(Character::isLetter)) throw new IOException();
-                text.append(part).append('\n');
-                var resources = reader.getPageN(page).getAsDict(PdfName.RESOURCES);
-                var objects = resources == null ? null : resources.getAsDict(PdfName.XOBJECT);
-                if (objects != null) for (var key : objects.getKeys()) {
-                    var object = objects.getAsDict(key);
-                    if (object != null && PdfName.IMAGE.equals(object.get(PdfName.SUBTYPE))) images = true;
-                }
-            }
-            return new Result(text.toString(), pages, List.of(
-                new ResumeChecklist.Check("PDF image resources", !images, "Remove images and keep the document text-based.")));
-        }
+        return PdfFormatting.read(bytes);
     }
 
     private static Result word(byte[] bytes) throws IOException {

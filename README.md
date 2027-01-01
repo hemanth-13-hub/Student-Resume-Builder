@@ -176,6 +176,8 @@ For local development with Maven the worker runs under your account. Use only tr
 
 [AtsRubric.java](src/main/java/edu/lastavengers/resume/AtsRubric.java) divides the number of passed checks by the applicable automated checks and rounds the percentage down. For example, 16 of 17 gives 94. The project rubric is a heuristic and cannot predict a hiring decision. PDFs get a page-count check with one page through five years and up to two beyond that. DOCX checks include tables, columns, header and footer parts, graphics, shading and explicit final-section margins when available.
 
+[PdfFormatting.java](src/main/java/edu/lastavengers/resume/PdfFormatting.java) uses Apache PDFBox inside the reader to check font names, image resources, approximate horizontal text sizes in recognized sections and half-inch edge clearance. Edge clearance measures where the text appears. It cannot establish the original margin setting. The reader filters nonprinting text and common pure-white fills, assuming a white background. Verify any unusual backgrounds, rotations, columns, font substitutions or OCR layers yourself. The builder embeds Liberation fonts in PDF exports, which can trigger the strict six-family check.
+
 [WordFormatting.java](src/main/java/edu/lastavengers/resume/WordFormatting.java) checks directly specified fonts and proportional line spacing. It checks sizes for paragraphs styled as Title before the first section, recognized section headings and body text after those headings. Each rule counts once if a value is available. Text directly marked hidden or pure white is excluded from the extracted copy and flagged. Check inherited styles, fixed line heights, page count, actual reading order, tenure, proofreading and official credentials by hand.
 
 For job matching, supply exact hard and soft skill terms from the posting. Matching ignores case but preserves word forms and punctuation. The checker looks for two or three occurrences across at least two of Summary, Skills, Experience and Projects. Empty lists skip the corresponding checks. The acronym dictionary currently covers AWS, NLP, AI, ML and SQL. Dates, numbers in bullets and action verbs are pattern matches. Review the suggestions before acting on them.
@@ -184,7 +186,9 @@ For job matching, supply exact hard and soft skill terms from the posting. Match
 
 ### Review edits and download a private copy
 
-Select **Show my résumé text and suggested edits on the results page** when uploading or pasting, or **Score & review edits** from the builder preview. A standard check leaves the private editor closed and omits the résumé text from the response.
+Select **Show my résumé text and suggested edits, including spelling and grammar** when uploading or pasting, or **Score & review edits** from the builder preview. A standard check leaves the private editor closed and omits the résumé text from the response.
+
+[Proofreader.java](src/main/java/edu/lastavengers/resume/Proofreader.java) offers local English suggestions for common résumé misspellings, repeated words, articles and subject–verb agreement. These limited rules can miss mistakes and can misread names or context. They do not affect the score. Check each proposed line before applying it.
 
 [ResumeReview.java](src/main/java/edu/lastavengers/resume/ResumeReview.java) suggests up to 20 changes to headings, bullet symbols and wording. For example, “I built a survey for 25 students” can become “• Built a survey for 25 students”. [review.js](src/main/resources/static/review.js) applies one change to a matching line only when you click **Apply change**. When describing team projects, state your own contribution accurately. You can also make your own changes directly in the text box.
 

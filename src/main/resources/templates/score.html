@@ -25,7 +25,7 @@
       <label>Hard skills<input name="hardSkills" maxlength="2000" placeholder="Python, SQL, AWS"></label>
       <label>Soft skills<input name="softSkills" maxlength="2000" placeholder="Agile, stakeholder management"></label>
     </details>
-    <label class="review-opt"><input type="checkbox" name="review" value="true"> Show my résumé text and suggested edits on the results page</label>
+    <label class="review-opt"><input type="checkbox" name="review" value="true"> Show my résumé text and suggested edits, including spelling and grammar</label>
     <p class="hint">This check does not save your text or publish your résumé.</p>
     <button class="action">Check ATS score</button>
   </form>
@@ -35,6 +35,7 @@
     <p class="hint"><span th:text="${passed}"></span> of <span th:text="${#lists.size(checks)}"></span> automated checks passed. Review the suggestions before making any edits.</p>
     <p th:unless="${jobTerms}" class="hint">Job-specific skill matching was skipped. Add terms from the posting when checking again.</p>
     <p th:if="${wordFile}" class="hint">Word analysis reads main-body paragraphs. Typography checks cover directly set values only. Check inherited styles, fixed line heights and the final page count in Word.</p>
+    <p th:if="${pdfFile}" class="hint">PDF analysis estimates text sizes and distance from page edges. Check line spacing, columns and reading order by hand.</p>
     <ul>
       <li th:each="check : ${checks}">
         <strong th:text="${check.label}"></strong> · <span th:text="${check.passed ? 'Passed' : check.suggestion}"></span>
@@ -60,6 +61,7 @@
     <div id="suggestions" th:unless="${edits.isEmpty()}">
       <p>Choose individual changes or edit the text yourself.</p>
       <div class="edit-pair" th:each="edit : ${edits}">
+        <small th:if="${edit.proofreading}">Check spelling or grammar</small>
         <del th:text="${edit.before}"></del>
         <ins th:text="${edit.after}"></ins>
         <button type="button" class="outline" hidden>Apply change</button>

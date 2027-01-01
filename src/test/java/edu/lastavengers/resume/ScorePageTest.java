@@ -58,11 +58,12 @@ class ScorePageTest {
 
     @Test
     void reviewOnlySuggestsChangesAndEscapesStudentText() throws Exception {
-        String original = "Sam Rao\nTech Stack Arsenal\nJava\n- I built a survey for 25 students\n<script>alert(1)</script>";
+        String original = "Sam Rao\nTech Stack Arsenal\nJava\n- I built a survey for 25 students\nResults was published\n<script>alert(1)</script>";
         mvc.perform(post("/score").with(user("student")).with(csrf())
                 .param("role", "Developer").param("resume", original).param("review", "true"))
             .andExpect(model().attribute("reviewText", original))
             .andExpect(content().string(containsString("<ins>Technical Skills</ins>")))
+            .andExpect(content().string(containsString("<ins>Results were published</ins>")))
             .andExpect(content().string(containsString("<ins>• Built a survey for 25 students</ins>")))
             .andExpect(content().string(not(containsString("<script>alert(1)</script>"))))
             .andExpect(content().string(containsString("name=\"confirmed\"")))
@@ -122,6 +123,10 @@ class ScorePageTest {
                 .andExpect(model().attributeExists("score", "ticket"))
                 .andExpect(content().string(not(containsString("Private Student"))))
                 .andExpect(content().string(containsString("No, keep private")));
+            if (format.equals("pdf")) {
+                response.andExpect(content().string(containsString("PDF edge clearance")))
+                    .andExpect(content().string(containsString("Section body size")));
+            }
             if (format.equals("docx")) {
                 for (String label : new String[]{"Explicit fonts", "Section heading size", "Section body size", "Line spacing"}) {
                     response.andExpect(content().string(containsString(label)));

@@ -11,7 +11,7 @@ import edu.lastavengers.resume.ResumeDocument.Line;
 
 // Offer only wording and formatting changes grounded in the student's original text.
 final class ResumeReview {
-    record Edit(String before, String after) {}
+    record Edit(String before, String after, boolean proofreading) {}
 
     private static final Pattern ACTION = Pattern.compile(
         "(?i)^(I |We )(built|designed|implemented|developed|led|created|managed|conducted|analysed|analyzed|organized|assisted|tested|wrote|optimized|improved|taught|coordinated|supported|prepared|reviewed|presented|surveyed)\\b");
@@ -21,7 +21,7 @@ final class ResumeReview {
     static List<Edit> suggestions(String text) {
         var edits = new LinkedHashSet<Edit>();
         for (String original : text.lines().toList()) {
-            String line = original.strip();
+            String line = Proofreader.suggest(original.strip());
             String revised = switch (line.toLowerCase(Locale.ROOT).replaceFirst(":$", "")) {
                 case "my journey", "employment history", "professional experience" -> "Experience";
                 case "tech stack arsenal", "tech stack", "technical expertise" -> "Technical Skills";
@@ -30,7 +30,7 @@ final class ResumeReview {
                 case "personal projects", "academic projects" -> "Projects";
                 default -> reviseBullet(line);
             };
-            if (!line.equals(revised)) edits.add(new Edit(original, revised));
+            if (!original.strip().equals(revised)) edits.add(new Edit(original, revised, !original.strip().equals(line)));
             if (edits.size() == 20) break;
         }
         return List.copyOf(edits);
