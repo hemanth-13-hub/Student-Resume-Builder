@@ -164,7 +164,11 @@ With the test database configured, run `.\mvnw.cmd "-Dtest=GitHubFlowIT" test`. 
 
 ## Download a résumé
 
-In the signed-in full preview, choose **Download PDF** or **Download Word (.docx)**. Both use the current form, so you can download without saving a draft or checking a score. [ResumeDocument.java](src/main/java/edu/lastavengers/resume/ResumeDocument.java) collects the sections for both file formats. If the PDF font lacks a character, the preview lets you choose Word instead.
+In the signed-in preview, download directly without saving a draft or checking a score. All three options use the current form and the selected template's section order.
+
+- **Download ATS PDF** embeds [Roboto](https://central.sonatype.com/artifact/com.helger.font/ph-fonts-roboto/6.1.0), shows full profile links and uses dark text on white with no decorative bars. Names use 22 pt, section headings 14 pt and body text 11 pt. Reviewed copies also use this PDF format.
+- **Template PDF** keeps the selected design, including its original fonts, colors and decorations.
+- **Download Word (.docx)** creates an editable document. Use it if a PDF font lacks a character.
 
 ## Private score checks and gallery permission
 
@@ -176,7 +180,7 @@ For local development with Maven the worker runs under your account. Use only tr
 
 [AtsRubric.java](src/main/java/edu/lastavengers/resume/AtsRubric.java) divides the number of passed checks by the applicable automated checks and rounds the percentage down. For example, 16 of 17 gives 94. The project rubric is a heuristic and cannot predict a hiring decision. PDFs get a page-count check with one page through five years and up to two beyond that. DOCX checks include tables, columns, header and footer parts, graphics, shading and explicit final-section margins when available.
 
-[PdfFormatting.java](src/main/java/edu/lastavengers/resume/PdfFormatting.java) uses Apache PDFBox inside the reader to check font names, image resources, approximate horizontal text sizes in recognized sections and half-inch edge clearance. Edge clearance measures where the text appears. It cannot establish the original margin setting. The reader filters nonprinting text and common pure-white fills, assuming a white background. Verify any unusual backgrounds, rotations, columns, font substitutions or OCR layers yourself. The builder embeds Liberation fonts in PDF exports, which can trigger the strict six-family check.
+[PdfFormatting.java](src/main/java/edu/lastavengers/resume/PdfFormatting.java) uses Apache PDFBox inside the reader to check font names, image resources, approximate horizontal text sizes in recognized sections and half-inch edge clearance. Edge clearance measures where the text appears. It cannot establish the original margin setting. The reader filters nonprinting text and common pure-white fills, assuming a white background. Verify any unusual backgrounds, rotations, columns, font substitutions or OCR layers yourself. The styled template PDF uses Liberation fonts, which can trigger the strict six-family check. The same checks apply to every upload.
 
 [WordFormatting.java](src/main/java/edu/lastavengers/resume/WordFormatting.java) checks directly specified fonts and proportional line spacing. It checks sizes for paragraphs styled as Title before the first section, recognized section headings and body text after those headings. Each rule counts once if a value is available. Text directly marked hidden or pure white is excluded from the extracted copy and flagged. Check inherited styles, fixed line heights, page count, actual reading order, tenure, proofreading and official credentials by hand.
 

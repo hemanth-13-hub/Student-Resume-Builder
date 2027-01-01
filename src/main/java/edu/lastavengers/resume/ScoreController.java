@@ -99,7 +99,7 @@ class ScoreController {
         boolean pdf = format.equals("pdf");
         byte[] bytes;
         try {
-            bytes = pdf ? PdfExport.render(document) : WordExport.render(document);
+            bytes = pdf ? PdfExport.render(document, true) : WordExport.render(document);
         } catch (PdfExport.UnsupportedText error) {
             prepareReview(text, model);
             model.addAttribute("reviewError", "This PDF font cannot display some characters. Download Word to keep your text.");

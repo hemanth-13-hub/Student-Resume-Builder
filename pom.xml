@@ -15,6 +15,18 @@
     <openpdf.version>4.0.1</openpdf.version>
   </properties>
   <dependencies>
+    <!-- Embed the static Roboto font files directly, without the optional font API. -->
+    <dependency>
+      <groupId>com.helger.font</groupId>
+      <artifactId>ph-fonts-roboto</artifactId>
+      <version>6.1.0</version>
+      <exclusions>
+        <exclusion>
+          <groupId>com.helger.font</groupId>
+          <artifactId>ph-fonts-api</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
     <dependency>
       <groupId>org.apache.pdfbox</groupId>
       <artifactId>pdfbox</artifactId>

@@ -17,7 +17,8 @@
     </form>
   </div>
   <div class="downloads">
-    <button class="action" form="preview-actions" formaction="/download/pdf">Download PDF</button>
+    <button class="action" form="preview-actions" formaction="/download/pdf">Download ATS PDF</button>
+    <button class="outline" form="preview-actions" formaction="/download/template-pdf">Template PDF</button>
     <button class="outline" form="preview-actions" formaction="/download/docx">Download Word (.docx)</button>
     <form th:if="${accountsEnabled}" method="post" th:action="@{/score}" target="_blank" rel="noopener"
         id="preview-score">
@@ -26,6 +27,7 @@
       <button class="outline">Check ATS score ↗</button>
       <button class="outline" name="review" value="true">Score &amp; review edits ↗</button>
     </form>
+    <small class="hint">The ATS PDF uses Roboto, plain headings and full profile links. Choose Template PDF for the design shown below.</small>
   </div>
   <script th:if="${accountsEnabled}">
     document.getElementById('preview-score').addEventListener('submit', event => {

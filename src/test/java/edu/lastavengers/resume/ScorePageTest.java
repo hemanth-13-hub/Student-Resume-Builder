@@ -95,6 +95,8 @@ class ScorePageTest {
                 .andReturn();
             byte[] bytes = result.getResponse().getContentAsByteArray();
             if (format.equals("pdf")) {
+                assertTrue(PdfFormatting.read(bytes).checks().stream()
+                    .anyMatch(c -> c.label().equals("PDF font names") && c.passed()));
                 try (var reader = new PdfReader(bytes)) {
                     assertTrue(new PdfTextExtractor(reader).getTextFromPage(1).contains("Built a survey for 25 students"));
                 }

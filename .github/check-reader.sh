@@ -39,6 +39,9 @@ for format in pdf docx; do
     -d 'name=Private+Student&college=Example+University&program=MBA&role=Finance+Intern&experience=Developed+a+budget' -o "$file"
   upload "$file"
   expect 'Checklist score'
+  if [[ "$format" == pdf ]]; then
+    grep -F -A1 '<strong>PDF font names</strong>' "$dir/page" | grep -F 'Passed' >/dev/null
+  fi
   if grep -Fq 'Private Student' "$dir/page"; then exit 1; fi
   echo "$format download and upload passed"
 done

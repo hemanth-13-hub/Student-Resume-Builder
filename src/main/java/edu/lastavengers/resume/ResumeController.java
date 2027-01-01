@@ -164,7 +164,7 @@ class ResumeController {
         return builder(draft, info, layout, model);
     }
 
-    @PostMapping("/download/{format:pdf|docx}")
+    @PostMapping("/download/{format:pdf|template-pdf|docx}")
     String download(@PathVariable String format, @Valid @ModelAttribute("draft") ResumeDraft draft,
                     BindingResult errors, @ModelAttribute("info") DraftInfo info,
                     @RequestParam Map<String, String> fields,
@@ -176,11 +176,11 @@ class ResumeController {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             return view;
         }
-        boolean pdf = format.equals("pdf");
+        boolean pdf = !format.equals("docx");
         var resume = ResumeDocument.from(draft, layout);
         byte[] file;
         try {
-            file = pdf ? PdfExport.render(resume) : WordExport.render(resume);
+            file = pdf ? PdfExport.render(resume, format.equals("pdf")) : WordExport.render(resume);
         } catch (PdfExport.UnsupportedText unsupported) {
             model.addAttribute("exportError", "The PDF font cannot display some characters. Download Word or use Print → Save as PDF in your browser.");
             return "preview";

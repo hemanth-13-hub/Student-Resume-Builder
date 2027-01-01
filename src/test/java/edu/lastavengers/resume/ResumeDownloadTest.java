@@ -43,16 +43,29 @@ class ResumeDownloadTest {
     void bothFormatsContainTheCurrentPreviewWithoutScoring(String layout) throws Exception {
         mvc.perform(sample("/preview", layout))
             .andExpect(content().string(containsString("formaction=\"/download/pdf\"")))
+            .andExpect(content().string(containsString("formaction=\"/download/template-pdf\"")))
             .andExpect(content().string(containsString("formaction=\"/download/docx\"")));
         var pdf = mvc.perform(sample("/download/pdf", layout))
             .andExpect(status().isOk()).andExpect(content().contentType("application/pdf"))
             .andExpect(header().string("Content-Disposition", containsString("resume.pdf")))
             .andExpect(header().string("Cache-Control", containsString("no-store")))
             .andReturn().getResponse().getContentAsByteArray();
+        var parsed = PdfFormatting.read(pdf);
+        assertTrue(parsed.text().contains("https://example.org/portfolio"));
+        for (var label : new String[]{"PDF font names", "Section heading size", "Section body size", "PDF edge clearance"}) {
+            assertTrue(parsed.checks().stream().anyMatch(c -> c.label().equals(label) && c.passed()),
+                () -> layout + " " + label + " " + parsed.checks());
+        }
         try (var reader = new PdfReader(pdf)) {
             assertEquals(1, reader.getNumberOfPages());
             String text = new PdfTextExtractor(reader).getTextFromPage(1);
             checkContent(text, layout);
+        }
+        var styled = mvc.perform(sample("/download/template-pdf", layout))
+            .andExpect(status().isOk()).andExpect(content().contentType("application/pdf"))
+            .andReturn().getResponse().getContentAsByteArray();
+        try (var reader = new PdfReader(styled)) {
+            checkContent(new PdfTextExtractor(reader).getTextFromPage(1), layout);
         }
         var docx = mvc.perform(sample("/download/docx", layout))
             .andExpect(status().isOk())
@@ -139,7 +152,7 @@ class ResumeDownloadTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"pdf", "docx"})
+    @ValueSource(strings = {"pdf", "template-pdf", "docx"})
     void directRequestsRequireLoginCsrfAndValidInputs(String format) throws Exception {
         String path = "/download/" + format;
         mvc.perform(post(path).with(csrf())).andExpect(status().is3xxRedirection());
