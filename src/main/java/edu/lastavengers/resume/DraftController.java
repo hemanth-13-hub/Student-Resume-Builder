@@ -21,7 +21,11 @@ class DraftController {
     private final DraftRepository drafts;
     private final UserRepository users;
 
-    DraftController(DraftRepository drafts, UserRepository users) {
+    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
+    record PastScore(long id, String role, int score, Integer jobMatch, java.time.Instant checkedAt) {}
+
+    DraftController(DraftRepository drafts, UserRepository users, org.springframework.jdbc.core.JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
         this.drafts = drafts;
         this.users = users;
     }
@@ -40,8 +44,26 @@ class DraftController {
     @GetMapping
     String list(Principal student, Model model) {
         model.addAttribute("accountsEnabled", true);
-        model.addAttribute("drafts", drafts.list(ownerId(student)));
+        long owner = ownerId(student);
+        model.addAttribute("drafts", drafts.list(owner));
+        model.addAttribute("history", jdbc.query("""
+                SELECT id,target_role,score,job_match,checked_at FROM score_history
+                WHERE owner_id=? ORDER BY id DESC LIMIT 20
+                """, (r,i) -> new PastScore(r.getLong(1), r.getString(2), r.getInt(3),
+                    r.getObject(4,Integer.class), r.getTimestamp(5).toInstant()), owner));
         return "drafts";
+    }
+
+    @PostMapping("/scores/{id}/delete")
+    String deleteScore(@PathVariable long id, Principal student) {
+        jdbc.update("DELETE FROM score_history WHERE owner_id=? AND id=?", ownerId(student), id);
+        return "redirect:/drafts";
+    }
+
+    @PostMapping("/scores/clear")
+    String clearScores(Principal student) {
+        jdbc.update("DELETE FROM score_history WHERE owner_id=?", ownerId(student));
+        return "redirect:/drafts";
     }
 
     @GetMapping("/{id}")

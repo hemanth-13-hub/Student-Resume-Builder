@@ -13,7 +13,7 @@
     <h1>My résumés</h1>
     <a class="action" href="/#templates">+ New résumé</a>
   </div>
-  <p><a href="/permissions">Manage gallery permissions</a></p>
+  <p><a href="/score">Check ATS score</a> · <a href="#history">Score history</a> · <a href="/permissions">Manage gallery permissions</a></p>
   <p role="status" th:if="${deleted}">Draft deleted.</p>
   <p class="hint" th:if="${drafts.isEmpty()}">No drafts yet. Choose a template, enter your details and select Save draft.</p>
   <ul class="draft-list" th:unless="${drafts.isEmpty()}">
@@ -36,6 +36,26 @@
       </details>
     </li>
   </ul>
+  <section id="history">
+    <h2>Score history</h2>
+    <p class="hint" th:if="${history.isEmpty()}">Select Save on the ATS form to keep a result here.</p>
+    <th:block th:unless="${history.isEmpty()}">
+      <p class="hint">Your latest 20 saved checks. Compare results using the same role and posting.</p>
+      <ul class="draft-list">
+        <li class="draft-row" th:each="item : ${history}">
+          <div><strong th:text="${item.role}"></strong><br>
+            <span th:text="|ATS ${item.score}/100|"></span>
+            <span th:if="${item.jobMatch != null}" th:text="| · Skill coverage ${item.jobMatch}%|"></span><br>
+            <time th:datetime="${item.checkedAt}" th:text="${item.checkedAt}"></time>
+          </div>
+          <form method="post" th:action="@{/drafts/scores/{id}/delete(id=${item.id})}"><button class="outline">Remove</button></form>
+        </li>
+      </ul>
+      <details><summary>Clear all saved scores</summary>
+        <form method="post" th:action="@{/drafts/scores/clear}"><button class="outline">Delete entire score history</button></form>
+      </details>
+    </th:block>
+  </section>
 </main>
 <script>
   for (const time of document.querySelectorAll('time')) {

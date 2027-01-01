@@ -30,6 +30,32 @@ class DraftFlowIT {
     @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     @Test
+    void scoreHistoryIsOptInAndOwnerScoped() throws Exception {
+        var first = student();
+        var second = student();
+        var asOwner = user(first.getEmail());
+        mvc.perform(post("/score").with(asOwner).with(csrf()).param("role", "Analyst")
+            .param("resume", "Java SQL").param("job", "Java, SQL and Docker"))
+            .andExpect(content().string(containsString("66%")))
+            .andExpect(content().string(containsString("Docker")));
+        assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM score_history WHERE owner_id=?", Integer.class, first.getId()));
+        mvc.perform(post("/score").with(asOwner).with(csrf()).param("role", "Private analyst")
+            .param("resume", "private@example.org Java SQL").param("job", "Java, SQL and Docker")
+            .param("saveScore", "true")).andExpect(status().isOk());
+        long id = jdbc.queryForObject("SELECT id FROM score_history WHERE owner_id=?", Long.class, first.getId());
+        String path = "/drafts/scores/" + id + "/delete";
+        mvc.perform(get("/drafts").with(user(second.getEmail())))
+            .andExpect(content().string(not(containsString("Private analyst"))));
+        mvc.perform(post(path).with(user(second.getEmail())).with(csrf())).andExpect(redirectedUrl("/drafts"));
+        mvc.perform(post(path).with(asOwner)).andExpect(status().isForbidden());
+        mvc.perform(get("/drafts").with(asOwner)).andExpect(content().string(containsString("Private analyst")))
+            .andExpect(content().string(containsString("Skill coverage 66%")))
+            .andExpect(content().string(not(containsString("private@example.org"))));
+        mvc.perform(post("/drafts/scores/clear").with(asOwner).with(csrf())).andExpect(redirectedUrl("/drafts"));
+        assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM score_history WHERE owner_id=?", Integer.class, first.getId()));
+    }
+
+    @Test
     void scoringIsPrivateAndOnlyAnApprovedCopyCanBeRetained() throws Exception {
         var owner = student();
         String email = owner.getEmail();

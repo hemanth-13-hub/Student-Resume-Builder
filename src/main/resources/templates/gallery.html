@@ -133,6 +133,20 @@
           <h3>Education</h3>
           <p>Aditya University · MBA · Marketing</p>
         </article>
+        <article class="sheet RESEARCH" data-sample="RESEARCH" th:hidden="${layout.name() != 'RESEARCH'}">
+          <h2>Neha Rao</h2><p class="role">Research Assistant</p>
+          <h3>Education</h3><p>Aditya University · MSc · Statistics</p>
+          <h3>Projects</h3><strong>Campus mobility study</strong>
+          <p>Compared journey times across three bus routes using anonymous survey results.</p>
+          <h3>Achievements</h3><p>Presented a poster at a student research symposium.</p>
+        </article>
+        <article class="sheet PORTFOLIO" data-sample="PORTFOLIO" th:hidden="${layout.name() != 'PORTFOLIO'}">
+          <h2>Arun Das</h2><p class="role">UX Design Intern</p>
+          <h3>Projects</h3><strong>Library catalogue redesign</strong>
+          <p>Tested two search interfaces with six classmates and simplified the borrowing flow.</p>
+          <h3>Skills</h3><p>Figma, prototyping, usability testing</p>
+          <h3>Education</h3><p>Aditya University · Design</p>
+        </article>
       </div>
       <div class="picker">
         <button id="previous" aria-label="Previous template">←</button>

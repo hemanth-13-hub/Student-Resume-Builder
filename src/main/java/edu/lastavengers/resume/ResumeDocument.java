@@ -106,6 +106,8 @@ record ResumeDocument(Layout layout, List<Line> lines) {
             case ENGINEERING -> "20334A";
             case CLINICAL -> "183C38";
             case BUSINESS -> "392C32";
+            case RESEARCH -> "473360";
+            case PORTFOLIO -> "803621";
         };
     }
 
@@ -115,7 +117,7 @@ record ResumeDocument(Layout layout, List<Line> lines) {
             case CLASSIC -> "183E34";
             case MODERN -> "253751";
             case EDITORIAL -> "512D36";
-            case ENGINEERING, CLINICAL, BUSINESS -> "23282D";
+            case ENGINEERING, CLINICAL, BUSINESS, RESEARCH, PORTFOLIO -> "23282D";
         };
     }
 
@@ -136,12 +138,13 @@ record ResumeDocument(Layout layout, List<Line> lines) {
 
     boolean serif(Kind kind) {
         return layout == Layout.EDITORIAL || layout == Layout.CLINICAL
+            || (layout == Layout.RESEARCH && kind != Kind.SECTION)
             || (layout == Layout.BUSINESS && (kind == Kind.NAME || kind == Kind.SECTION || kind == Kind.ROLE))
             || (layout == Layout.CLASSIC && kind == Kind.NAME);
     }
 
     boolean bold(Kind kind) {
-        return kind == Kind.TITLE || (kind == Kind.NAME && (layout == Layout.MODERN || layout == Layout.ENGINEERING || layout == Layout.CLINICAL))
+        return kind == Kind.TITLE || (kind == Kind.NAME && (layout == Layout.MODERN || layout == Layout.ENGINEERING || layout == Layout.CLINICAL || layout == Layout.PORTFOLIO))
             || (kind == Kind.SECTION && layout != Layout.EDITORIAL);
     }
 

@@ -1,6 +1,8 @@
 # Student Résumé Builder
 
-A Java web project by Last Avengers at Aditya University. Students can compare six layouts, build a résumé with a live preview and download a PDF or editable Word document. PostgreSQL adds accounts, saved drafts, project import, private score checks and an opt-in gallery.
+A Java web project by Last Avengers at Aditya University. Students can compare eight layouts, build a résumé with a live preview and download a PDF or editable Word document. PostgreSQL adds accounts, saved drafts, project import, private score checks and an opt-in gallery.
+
+See the [project report, diagrams and viva guide](docs/PROJECT.md). The site follows the device’s dark mode setting while keeping résumé sheets light.
 
 ## Choose a template
 
@@ -16,6 +18,8 @@ Any student can choose any layout. Empty optional sections disappear. The same s
 | Engineering | Skills, projects | Compact sans serif with dark blue headings |
 | Clinical | Education, certifications | Serif type and dark teal headings |
 | Business | Experience, achievements | Centered heading and charcoal body |
+| Research | Education, projects | Serif text with purple headings |
+| Portfolio | Projects, skills | Bold name and rust headings |
 
 The three field-specific layouts use a single column with no decorative rules or shading and show full profile URLs. See [CONTRIBUTING.md](CONTRIBUTING.md) for a guide to the code and tests.
 
@@ -171,6 +175,10 @@ In the signed-in preview, download directly without saving a draft or checking a
 - **Download Word (.docx)** creates an editable document. Use it if a PDF font lacks a character.
 
 ## Private score checks and gallery permission
+
+Paste an optional job description to see the percentage of recognized terms mentioned in your résumé. [JobMatch.java](src/main/java/edu/lastavengers/resume/JobMatch.java) uses a finite vocabulary, ignores repeated terms and gives optional skills the same weight as requirements. It offers a practice project and counts distinct calendar months in dated Experience entries. Unrecognized terms and dates need manual review. The checklist score remains separate.
+
+Score history starts off. Opt in to keep the date, target role and scores in **My résumés**. Only the newest 20 are displayed. Remove one entry or clear all, including older entries. The posting and résumé text are excluded from history.
 
 With PostgreSQL enabled, sign in and select **Check ATS score**. Paste text or choose one text-based PDF or DOCX under 2,000,000 bytes. Use letters, numbers and underscores in the filename. Documents must fit within 20,000 extracted characters. The full preview also offers a text-only check.
 

@@ -128,7 +128,7 @@ textarea { resize: vertical; }
 .EDITORIAL h3 { text-transform: none; font-size: 1.25em; letter-spacing: 0; margin-top: 1.2em; }
 
 /* Field-specific templates keep a single reading column and plain section headings. */
-.sheet:is(.ENGINEERING, .CLINICAL, .BUSINESS) {
+.sheet:is(.ENGINEERING, .CLINICAL, .BUSINESS, .RESEARCH, .PORTFOLIO) {
   background: white;
   color: #23282d;
   border: 0;
@@ -138,7 +138,11 @@ textarea { resize: vertical; }
 .ENGINEERING { --section: #20334a; }
 .CLINICAL { --section: #183c38; }
 .BUSINESS { --section: #392c32; }
-.sheet:is(.ENGINEERING, .CLINICAL, .BUSINESS) h3 {
+.sheet.RESEARCH { --section: #473360; font-family: Georgia, serif; }
+.sheet.RESEARCH h3 { font-family: Arial, sans-serif; }
+.sheet.PORTFOLIO { --section: #803621; }
+.sheet.PORTFOLIO :is(h1,h2) { font: 700 2.1em/1.1 Arial, sans-serif; letter-spacing: -.045em; }
+.sheet:is(.ENGINEERING, .CLINICAL, .BUSINESS, .RESEARCH, .PORTFOLIO) h3 {
   color: var(--section);
   border: 0;
   padding: 0;
@@ -146,7 +150,7 @@ textarea { resize: vertical; }
   margin: 1.4em 0 .5em;
   letter-spacing: .065em;
 }
-.sheet:is(.ENGINEERING, .CLINICAL, .BUSINESS) .role { color: var(--section); }
+.sheet:is(.ENGINEERING, .CLINICAL, .BUSINESS, .RESEARCH, .PORTFOLIO) .role { color: var(--section); }
 .ENGINEERING :is(h1,h2), .CLINICAL :is(h1,h2) { font-weight: 700; }
 .ENGINEERING :is(h1,h2) { font-family: Arial, sans-serif; letter-spacing: -.045em; }
 .sheet.CLINICAL, .BUSINESS :is(h3,.role) { font-family: Georgia, serif; }
@@ -527,6 +531,10 @@ footer { color: var(--muted); padding-block: 1.6rem; }
 #project-review label { font-size: .9rem; }
 #review-link { color: inherit; overflow-wrap: anywhere; font-size: .9rem; }
 .scoring { overflow-wrap: anywhere; }
+.match-report { border-left: 4px solid var(--green); background: var(--mint); padding: 1.25rem; margin: 1.5rem 0; }
+.match-report h3 { margin-top: 0; }
+.match-report progress { display: block; width: 100%; height: .8rem; accent-color: var(--green); margin: .8rem 0; }
+#history { margin-top: 2.5rem; overflow-wrap: anywhere; }
 .examples > a { color: var(--green); }
 .examples > h1 { margin-block: .35em; }
 .gallery-empty, .gallery-paper {
@@ -576,6 +584,19 @@ footer { color: var(--muted); padding-block: 1.6rem; }
 .downloads form { margin-left: auto; }
 @media (max-width: 580px) {
   .downloads > *, .downloads button { width: 100%; }
+}
+@media screen and (prefers-color-scheme: dark) {
+  :root { color-scheme: dark; --ink:#ecf7ef; --paper:#102820; --green:#8fe7c3; --forest:#c5f3dc;
+    --muted:#bed3c8; --line:#416357; --mint:#244639; }
+  .home:has(.auth), .workspace, .home main:has(.hero) { background: radial-gradient(ellipse at top right,#193d33,#0b1e19 70%); }
+  .home header, .workspace header, .auth, dialog, #details, .scoring, .library, .gallery-empty, .gallery-paper,
+  .outline, .picker button, input, textarea, select { background: var(--paper); color: var(--ink); }
+  .action, .home .account .outline { background:#0c7056; color:white; }
+  .action:hover, .home .account .outline:hover { background:#095441; }
+  .intro em, .eyebrow, .scoring h3 { color:var(--green); }
+  .intro p, .hint, .preview-heading { color:var(--muted); }
+  .remove-entry, .draft-list details { color:#ffbaad; }
+  .sheet { color-scheme:light; --ink:#10372f; --green:#09684e; --forest:#094c3b; --line:#d6e2da; --muted:#51675f; }
 }
 @media print {
   .workspace header, .preview-heading, .downloads, .single > .error { display: none; }

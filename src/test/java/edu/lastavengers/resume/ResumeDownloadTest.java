@@ -39,7 +39,7 @@ class ResumeDownloadTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"CLASSIC", "MODERN", "EDITORIAL", "ENGINEERING", "CLINICAL", "BUSINESS"})
+    @ValueSource(strings = {"CLASSIC", "MODERN", "EDITORIAL", "ENGINEERING", "CLINICAL", "BUSINESS", "RESEARCH", "PORTFOLIO"})
     void bothFormatsContainTheCurrentPreviewWithoutScoring(String layout) throws Exception {
         mvc.perform(sample("/preview", layout))
             .andExpect(content().string(containsString("formaction=\"/download/pdf\"")))
@@ -85,7 +85,9 @@ class ResumeDownloadTest {
     @CsvSource({
         "ENGINEERING,Skills Projects Experience Education Certifications Achievements",
         "CLINICAL,Education Certifications Experience Skills Projects Achievements",
-        "BUSINESS,Experience Achievements Projects Skills Education Certifications"
+        "BUSINESS,Experience Achievements Projects Skills Education Certifications",
+        "RESEARCH,Education Projects Achievements Experience Skills Certifications",
+        "PORTFOLIO,Projects Skills Achievements Experience Education Certifications"
     })
     void sectionOrderMatchesAcrossPreviewsAndFiles(String layout, String headings) throws Exception {
         mvc.perform(get("/").param("layout", layout))

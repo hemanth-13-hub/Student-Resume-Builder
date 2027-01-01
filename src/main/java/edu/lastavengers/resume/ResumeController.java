@@ -66,7 +66,9 @@ class ResumeController {
         EDITORIAL("Editorial"),
         ENGINEERING("Engineering"),
         CLINICAL("Clinical"),
-        BUSINESS("Business");
+        BUSINESS("Business"),
+        RESEARCH("Research"),
+        PORTFOLIO("Portfolio");
 
         private final String title;
 
@@ -84,12 +86,14 @@ class ResumeController {
                 case ENGINEERING -> List.of("Skills", "Projects", "Experience", "Education", "Certifications", "Achievements");
                 case CLINICAL -> List.of("Education", "Certifications", "Experience", "Skills", "Projects", "Achievements");
                 case BUSINESS -> List.of("Experience", "Achievements", "Projects", "Skills", "Education", "Certifications");
+                case RESEARCH -> List.of("Education", "Projects", "Achievements", "Experience", "Skills", "Certifications");
+                case PORTFOLIO -> List.of("Projects", "Skills", "Achievements", "Experience", "Education", "Certifications");
                 default -> List.of("Education", "Skills", "Projects", "Experience", "Certifications", "Achievements");
             };
         }
 
         public boolean isProfessional() {
-            return this == ENGINEERING || this == CLINICAL || this == BUSINESS;
+            return this == ENGINEERING || this == CLINICAL || this == BUSINESS || this == RESEARCH || this == PORTFOLIO;
         }
     }
 

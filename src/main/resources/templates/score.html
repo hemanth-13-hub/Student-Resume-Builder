@@ -15,25 +15,47 @@
   <form th:if="${score == null and reviewText == null}" method="post" th:action="@{/score}" enctype="multipart/form-data">
     <p class="error" role="alert" th:if="${error}" th:text="${error}"></p>
     <label>Target role<input name="role" required maxlength="150"></label>
+    <label>Job description (optional)<textarea name="job" rows="4" maxlength="15000" placeholder="Paste the job posting to compare skills"></textarea></label>
+    <small>Skill coverage is calculated separately from the ATS checklist.</small>
     <label>Upload a résumé<input type="file" name="file" accept=".pdf,.docx" aria-describedby="file-help"></label>
     <small id="file-help">Text-based PDF or DOCX under 2 MB. Use a name like FirstName_LastName_Resume.pdf. Scanned images are unsupported.</small>
     <label>Or paste your résumé text<textarea name="resume" rows="5" maxlength="20000"></textarea></label>
     <label>Experience<select name="experienced"><option value="false">Up to 5 years</option><option value="true">More than 5 years</option></select></label>
     <details>
-      <summary>Match a job posting (optional)</summary>
+      <summary>Check specific terms in résumé sections (optional)</summary>
       <p class="hint">Copy up to 20 core terms per list exactly as written in the posting. Separate them with commas.</p>
       <label>Hard skills<input name="hardSkills" maxlength="2000" placeholder="Python, SQL, AWS"></label>
       <label>Soft skills<input name="softSkills" maxlength="2000" placeholder="Agile, stakeholder management"></label>
     </details>
     <label class="review-opt"><input type="checkbox" name="review" value="true"> Show my résumé text and suggested edits, including spelling and grammar</label>
-    <p class="hint">This check does not save your text or publish your résumé.</p>
+    <label class="review-opt"><input type="checkbox" name="saveScore" value="true"> Save the role, date and scores in My résumés</label>
+    <p class="hint">This check does not save your résumé text or job description or publish your résumé.</p>
     <button class="action">Check ATS score</button>
   </form>
   <section th:if="${score != null}">
     <h2 th:text="${role}"></h2>
+    <p th:if="${savedScore}"><a href="/drafts#history">View saved score history</a></p>
+    <section class="match-report" th:if="${comparison != null}">
+      <h3>Job skill coverage</h3>
+      <p th:if="${comparison.total() == 0}">No skills from our list were recognized. Try entering specific terms manually.</p>
+      <th:block th:if="${comparison.total() > 0}">
+        <strong th:text="|${comparison.percent()}% · ${comparison.matched.size()} of ${comparison.total()} recognized skills|"></strong>
+        <progress max="100" th:value="${comparison.percent()}" aria-label="Job skill coverage"></progress>
+        <p th:unless="${comparison.matched.isEmpty()}"><b>Found in your résumé</b><br><span th:text="${#strings.listJoin(comparison.matched, ', ')}"></span></p>
+        <p th:unless="${comparison.missing.isEmpty()}"><b>Missing terms</b><br><span th:text="${#strings.listJoin(comparison.missing, ', ')}"></span></p>
+        <small>Each recognized term counts once, including optional skills. This measures wording, not proficiency. Add only skills you can demonstrate.</small>
+      </th:block>
+    </section>
+    <p th:if="${months > 0}" th:text="|${months} months covered by recognized Experience dates. Each calendar month counts once, including start and end months.|"></p>
+    <details>
+      <summary>Project idea for your target role</summary>
+      <p th:text="${projectIdea}"></p>
+      <p th:text="${roleTip}"></p>
+      <small>Complete and verify your work before adding it to a résumé. This idea is never inserted automatically.</small>
+    </details>
     <a th:if="${reviewText != null}" href="#review-copy">Review edits and download ↓</a>
     <p class="hint"><span th:text="${passed}"></span> of <span th:text="${#lists.size(checks)}"></span> automated checks passed. Review the suggestions before making any edits.</p>
-    <p th:unless="${jobTerms}" class="hint">Job-specific skill matching was skipped. Add terms from the posting when checking again.</p>
+    <p th:if="${!jobTerms and comparison == null}" class="hint">Job-specific skill matching was skipped. Add a posting when checking again.</p>
     <p th:if="${wordFile}" class="hint">Word analysis reads main-body paragraphs. Typography checks cover directly set values only. Check inherited styles, fixed line heights and the final page count in Word.</p>
     <p th:if="${pdfFile}" class="hint">PDF analysis estimates text sizes and distance from page edges. Check line spacing, columns and reading order by hand.</p>
     <ul>

@@ -48,9 +48,12 @@ class ScoreController {
                  @RequestParam(defaultValue = "") String hardSkills, @RequestParam(defaultValue = "") String softSkills,
                  @RequestParam(defaultValue = "false") boolean experienced,
                  @RequestParam(defaultValue = "false") boolean review,
-                 HttpSession session, Model model) {
+                 @RequestParam(defaultValue = "") String job,
+                 @RequestParam(defaultValue = "false") boolean saveScore,
+                 Principal student, HttpSession session, Model model) {
         java.util.List<ResumeChecklist.Check> checks;
         try {
+            if (job.length() > 15000) throw new IllegalArgumentException("Use up to 15,000 characters for the job description.");
             if (role.isBlank() || role.length() > 150 || hardSkills.length() > 2000 || softSkills.length() > 2000) {
                 throw new IllegalArgumentException("Enter a target role up to 150 characters and keep each skill list under 2,000 characters.");
             }
@@ -70,8 +73,19 @@ class ScoreController {
             return form(model);
         }
         long passed = checks.stream().filter(ResumeChecklist.Check::passed).count();
+        long score = passed * 100 / checks.size();
+        var comparison = job.isBlank() ? null : JobMatch.compare(job, resume);
+        if (saveScore) {
+            jdbc.update("INSERT INTO score_history(owner_id,target_role,score,job_match) VALUES (?,?,?,?)",
+                owner(student), role.strip(), (int)score, comparison == null ? null : comparison.percent());
+            model.addAttribute("savedScore", true);
+        }
+        model.addAttribute("comparison", comparison);
+        model.addAttribute("months", JobMatch.months(resume, java.time.YearMonth.now()));
+        model.addAttribute("projectIdea", JobMatch.project(role));
+        model.addAttribute("roleTip", RoleGuide.forTitle(ResumeChecklist.words(role)).suggestion());
         model.addAttribute("passed", passed);
-        model.addAttribute("score", passed * 100 / checks.size());
+        model.addAttribute("score", score);
         model.addAttribute("checks", checks);
         model.addAttribute("role", role);
         if (review) prepareReview(resume, model);
