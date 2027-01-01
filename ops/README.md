@@ -24,7 +24,10 @@ bash ops/site.sh check
 bash ops/site.sh start
 bash ops/site.sh status
 curl --fail --retry 10 --retry-all-errors "https://$RESUME_DOMAIN/register" -o /dev/null
+bash ops/site.sh verify
 ```
+
+After startup, repeat `RESUME_DOMAIN=YOUR_DOMAIN bash ops/site.sh verify` from outside the server using your actual hostname. This command only needs Bash, curl and the hostname. It checks the HTTP redirect, certificate, HTTPS policy, registration cookie and anonymous access to the builder, saved drafts, score checker and permissions. It never follows redirects, registers users or uploads files. A pass covers the tested routes only. The private CI rehearsal uses the same script with its temporary certificate authority.
 
 The check validates configuration presence. Test a real inbox, reset, login, GitHub connection, download and upload with a fictional résumé before inviting students. The production profile requires a verified address and 15 or more password characters within 72 UTF-8 bytes. Local accounts with short passwords need recovery. The site limits account requests to 15 per IP and action per minute on one server. Review rate limits for shared campus addresses. No gallery reviewer is assigned automatically.
 

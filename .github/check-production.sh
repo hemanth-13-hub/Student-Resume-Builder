@@ -22,6 +22,7 @@ cleanup() {
 }
 docker compose config -q
 bash ops/site.sh check
+bash .github/check-verifier.sh
 for script in ops/*.sh; do bash -n "$script"; done
 systemd-analyze calendar '*-*-* 02:00:00 UTC' >/dev/null
 trap cleanup EXIT
@@ -43,6 +44,7 @@ request --retry 20 --retry-all-errors --retry-delay 3 -D "$TEST_DIR/headers" htt
 grep -qi '^strict-transport-security:' "$TEST_DIR/headers"
 grep -Eiq '^set-cookie: __Host-Resume=.*Secure.*HttpOnly.*SameSite=Lax' "$TEST_DIR/headers"
 echo "HTTPS and cookie checks passed"
+CURL_CA_BUNDLE="$TEST_DIR/root.crt" bash ops/site.sh verify
 post register 'email=student@example.org'
 message=$(curl -fsS http://127.0.0.1:8025/api/v1/messages | jq -er '.messages[0].ID')
 code=$(curl -fsS "http://127.0.0.1:8025/api/v1/message/$message" | jq -r .Text | grep -Eo '[a-f0-9]{32}')

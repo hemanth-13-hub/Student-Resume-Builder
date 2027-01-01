@@ -2,6 +2,9 @@
 # All sensitive settings come from the host environment.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+if [[ "${1:-}" == verify ]]; then
+  exec bash ops/verify-site.sh
+fi
 export COMPOSE_PROJECT_NAME=student_resume_production
 export COMPOSE_FILE=compose.yaml:compose.production.yaml
 docker compose config -q
@@ -15,5 +18,5 @@ case "${1:-}" in
   status) docker compose ps ;;
   stop) docker compose stop ;;
   backup|restore) bash ops/database.sh "$@" ;;
-  *) echo "Usage: bash ops/site.sh check|start|status|stop|backup|restore FILE.age" >&2; exit 2 ;;
+  *) echo "Usage: bash ops/site.sh check|start|status|verify|stop|backup|restore FILE.age" >&2; exit 2 ;;
 esac
