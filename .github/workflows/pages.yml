@@ -23,6 +23,8 @@ jobs:
           java-version: '25'
           cache: maven
       - run: sh mvnw -B -ntp -Dtest=PublicSiteExportTest test
+      - name: Include the team presentation
+        run: cp docs/Last-Avengers.pptx target/public-site/Last-Avengers.pptx
       - uses: actions/upload-pages-artifact@v5
         with:
           path: target/public-site
