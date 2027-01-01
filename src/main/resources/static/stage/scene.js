@@ -4,7 +4,7 @@ import * as T from './three.module.min.js';
 // The texture is local and independent of the camera's distance from the sheet.
 function textureFor(article, compact) {
   const page = document.createElement('canvas');
-  const ratio = compact ? 1.5 : 2.5;
+  const ratio = compact ? 1.5 : 1.25*T.MathUtils.clamp(devicePixelRatio,1,2);
   page.width = 420*ratio;
   page.height = 560*ratio;
   const ctx = page.getContext('2d');
@@ -53,7 +53,9 @@ function textureFor(article, compact) {
   }
   const map = new T.CanvasTexture(page);
   map.colorSpace = T.SRGBColorSpace;
-  map.anisotropy = 4;
+  // Sample the full-resolution type as the paper approaches the camera.
+  map.minFilter = T.LinearFilter;
+  map.generateMipmaps = false;
   return map;
 }
 
@@ -147,7 +149,9 @@ export async function createScene(canvas, cards, colors, active, progress) {
   function page(side) {
     const mat = material(0xffffff,{map:maps[0],roughness:.83,side:T.DoubleSide,
       transparent:side,opacity:side?.54:1,depthWrite:!side});
-    return mesh(world,geometry,mat);
+    const sheet = mesh(world,geometry,mat);
+    sheet.userData.zoom = 0;
+    return sheet;
   }
   const front = page(false), left = page(true), right = page(true);
   function setPages(index) {
@@ -164,7 +168,7 @@ export async function createScene(canvas, cards, colors, active, progress) {
   const metal = material(0xffce78,{metalness:.5,roughness:.23});
   for (const [a,b,length,y,color,sides] of [
     [.077,.077,1.38,0,0xffae23,6],[.081,.081,.16,.74,0xc1c8c9,24],
-    [.076,.076,.19,.905,0xf06b6b,18],[.077,.018,.24,-.81,0xf8d5a0,6],
+    [.076,.076,.19,.905,0x48b9d8,18],[.077,.018,.24,-.81,0xf8d5a0,6],
     [.018,0,.09,-.975,0x222434,8]
   ]) mesh(pencil,new T.CylinderGeometry(a,b,length,sides),material(color),0,y);
   const path = new T.CatmullRomCurve3([
@@ -225,12 +229,31 @@ export async function createScene(canvas, cards, colors, active, progress) {
 
   let travel=0, mx=0, my=0, dx=0, dy=0, visible=true, last=0, direction=1;
   let start=performance.now(), turn=-1000, flipped=true, target=current, frame;
+  // The three sheets overlap. Pick the nearest curved surface under the cursor.
+  const pages = [front,left,right];
+  const ray = new T.Raycaster();
+  const cursor = new T.Vector2();
+  const stage = canvas.parentElement;
+  let hovered = null;
+  function setHover(sheet) {
+    if (hovered === sheet) return;
+    hovered = sheet;
+    stage.classList.toggle('zooming', !!sheet);
+  }
+  const clearHover = () => setHover(null);
   const pointer = event => {
-    if (event.pointerType === 'touch') return;
+    if (event.pointerType === 'touch') return clearHover();
     mx = event.clientX/innerWidth-.5;
     my = event.clientY/innerHeight-.5;
+    if (!visible || !event.target.closest('#templates') || event.target.closest('.picker')) return clearHover();
+    const rect = canvas.getBoundingClientRect();
+    cursor.set(2*(event.clientX-rect.left)/rect.width-1,1-2*(event.clientY-rect.top)/rect.height);
+    ray.setFromCamera(cursor,camera);
+    setHover(ray.intersectObjects(pages,false)[0]?.object ?? null);
   };
   window.addEventListener('pointermove',pointer,{passive:true});
+  document.documentElement.addEventListener('pointerleave',clearHover);
+  window.addEventListener('blur',clearHover);
   const watch = new IntersectionObserver(([entry])=>{
     visible=entry.isIntersecting;
     if (visible && !frame) frame=requestAnimationFrame(draw);
@@ -259,18 +282,29 @@ export async function createScene(canvas, cards, colors, active, progress) {
     const scale=Math.max(1,.96/camera.aspect);
     camera.position.set(dx*1.34+direction*.74*pulse+travel*3, -1.52+dy*.56+travel*2.3, (10.6+pulse*.64-2.2*travel)*scale);
     camera.lookAt(0,-.36*travel,0);
+    // Ease the selected page towards the reader, keeping the podium and controls fixed.
+    for (const sheet of pages) {
+      sheet.userData.zoom += ((hovered===sheet ? 1 : 0)-sheet.userData.zoom)*mix;
+    }
+    const focus=front.userData.zoom;
     const drift=Math.sin(t*1.15)*.046;
     const angle=direction*Math.PI*(ease-(flipped?1:0));
-    front.rotation.set(-.045+dy*.1+travel*.32,angle-.18+dx*.23+travel*.89,.052+.015*Math.sin(t*.83)-pulse*.09*direction);
-    front.position.set(-Math.sin(ease*2*Math.PI)*.74*direction+travel*.46,-.32+drift+.23*pulse, .16-.54*pulse+.7*travel);
+    front.scale.setScalar(1+.23*focus);
+    front.rotation.set(T.MathUtils.lerp(-.045+dy*.1,.13,focus)+travel*.32,
+      angle+(-.18+dx*.23)*(1-focus)+travel*.89,(.052+.015*Math.sin(t*.83))*(1-focus)-pulse*.09*direction);
+    front.position.set(-Math.sin(ease*2*Math.PI)*.74*direction+travel*.46,
+      -.32+drift*(1-focus)+.23*pulse+.29*focus, .16-.54*pulse+.7*travel);
     shadow.position.x=front.position.x;
     shadow.material.opacity=.84-drift-pulse*.42;
     for (const [i,sheet] of [left,right].entries()) {
       const side=i?1:-1;
-      sheet.position.set(side*(1.81+pulse*.4),-.38-drift*side+.33*pulse,-1.35-pulse*.72);
-      sheet.rotation.set(.08,side*(-.46+pulse*.83),-side*(.19+drift));
-      sheet.scale.setScalar(.8);
-      sheet.material.color.copy(tint).lerp(white,.38);
+      const lift=sheet.userData.zoom;
+      sheet.position.set(side*(1.81+pulse*.4-.48*lift),-.38-drift*side*(1-lift)+.33*pulse+.33*lift,
+        -1.35-pulse*.72+2.45*lift);
+      sheet.rotation.set(.08+.05*lift,side*(-.46+pulse*.83+.33*lift),-side*(.19+drift)*(1-lift));
+      sheet.scale.setScalar(.8+.29*lift);
+      sheet.material.color.copy(tint).lerp(white,.38+.62*lift);
+      sheet.material.opacity=.54+.46*lift-.18*focus;
     }
     const span=Math.min(3.22,camera.aspect*(compact?2.39:2.56));
     for (const [i,badge] of badges.entries()) {
@@ -306,19 +340,23 @@ export async function createScene(canvas, cards, colors, active, progress) {
   return {
     choose(index,sign) {
       if (target===index) return;
+      clearHover();
       target=index;
       direction=sign;
       turn=performance.now();
       flipped=false;
       if (!visible) { setPages(index); current=index; labelBadges(); flipped=true; turn=-1000; }
     },
-    scroll(value) { travel=value; },
+    scroll(value) { travel=value; clearHover(); },
     stop() {
+      clearHover();
       visible=false;
       cancelAnimationFrame(frame);
       watch.disconnect();
       resize.disconnect();
       window.removeEventListener('pointermove',pointer);
+      document.documentElement.removeEventListener('pointerleave',clearHover);
+      window.removeEventListener('blur',clearHover);
       world.traverse(obj=>{ obj.material?.dispose(); obj.geometry?.dispose(); });
       for (const map of [...maps,halo]) map.dispose();
       for (const badge of badges) badge.material.map.dispose();

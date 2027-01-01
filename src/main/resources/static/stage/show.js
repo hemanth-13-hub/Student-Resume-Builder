@@ -6,7 +6,7 @@ const cards = all('.deck button');
 const samples = all('.papers [data-sample]');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const base = $('.intro .builder-link').getAttribute('href').split('?')[0];
-const colors = ['#46ffc0','#ff80cf','#ffaf64','#50c8ff','#55f4ee','#ffd168','#ba97ff','#ff816a'];
+const colors = ['#46ffc0','#58caff','#ffb467','#679fff','#55f4ee','#ffd168','#53e3c9','#ff963e'];
 const descriptions = [
   'Education first, with a serif name and green headings.',
   'Clean type and blue section headings highlight your education and skills.',
@@ -60,7 +60,6 @@ function select(index, direction, initial = false) {
     const offset = relative > 4 ? relative-8 : relative;
     button.style.setProperty('--d', offset);
     button.style.setProperty('--depth', Math.abs(offset));
-    button.style.zIndex = 8 - Math.abs(offset);
   });
   if (!initial) history.replaceState(null, '', choice.search + location.hash);
   scene?.choose(active, direction);
