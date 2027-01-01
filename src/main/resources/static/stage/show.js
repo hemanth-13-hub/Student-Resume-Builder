@@ -39,8 +39,8 @@ const sampleFor = key => samples.find(sample => sample.dataset.sample === key) |
 const ring = i => (i + choices.length) % choices.length;
 const clamp = n => Math.min(1, Math.max(0,n));
 
-// The preview and gallery share one clock. A manual pick gets a full seven seconds.
-const rotationMs = 7000;
+// The preview, gallery and countdown restart together after a manual pick.
+const rotationMs = 5000;
 const controls = all('.autoplay');
 let paused = reduced.matches;
 let timer;

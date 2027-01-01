@@ -70,6 +70,103 @@ function glowMap() {
   return new T.CanvasTexture(image);
 }
 
+const turnMs = 1250;
+const paperDepth = (x,y) => .072*x*x + .03*y*x + .052*Math.cos(y*1.45+x);
+
+// Each cell of the cutout mask releases one fleck from that exact spot on the
+// curved page. The same mask in reverse seals the new page as the flecks return.
+function paperParticles(front, canvas, tint, compact) {
+  const releaseWindow = .45; // Both sheets are fully dispersed for the middle 10%.
+  const cols = compact ? 63 : 105, rows = cols*4/3, count = cols*rows;
+  const pixels = new Uint8Array(count*4);
+  const positions = new Float32Array(count*3);
+  const coords = new Float32Array(count*2);
+  const seeds = new Float32Array(count*4);
+  for (let i=0; i<count; i++) {
+    const u = (i%cols+.5)/cols, v = (Math.floor(i/cols)+.5)/rows;
+    const x = (u-.5)*3.12, y = (v-.5)*4.16;
+    const ripple = .05*Math.sin(y*4+x) + .035*Math.cos(8*x-6*y) + .18*(Math.random()-.5);
+    const threshold = T.MathUtils.clamp(.5-.22*x-.058*y+ripple,.025,.975);
+    pixels[i*4+1] = Math.round(255*threshold); // Three reads alphaMap's green channel.
+    positions.set([x,y,paperDepth(x,y)], i*3);
+    coords.set([u,v], i*2);
+    seeds.set([Math.random(), Math.random(), Math.random(), releaseWindow*pixels[i*4+1]/255], i*4);
+  }
+  const mask = new T.DataTexture(pixels,cols,rows);
+  mask.needsUpdate = true;
+  front.material.alphaMap = mask;
+  front.material.alphaTest = .001;
+  const geometry = new T.BufferGeometry();
+  geometry.setAttribute('position', new T.BufferAttribute(positions,3));
+  geometry.setAttribute('uv', new T.BufferAttribute(coords,2));
+  geometry.setAttribute('seed', new T.BufferAttribute(seeds,4));
+  const uniforms = {
+    phase:{value:0}, wind:{value:1}, heightPx:{value:0},
+    paper:{value:front.material.map}, accent:{value:tint}
+  };
+  const material = new T.ShaderMaterial({
+    uniforms, transparent:true, depthWrite:false,
+    vertexShader:`
+      uniform float phase, wind, heightPx;
+      uniform sampler2D paper;
+      uniform vec3 accent;
+      attribute vec4 seed;
+      varying vec4 ink;
+      varying float angle;
+      void main() {
+        float releaseAt = seed.w;
+        if (phase <= releaseAt || phase >= 1.0-releaseAt) {
+          gl_Position = vec4(2.0,2.0,2.0,1.0);
+          gl_PointSize = 1.0;
+          return;
+        }
+        float age = (phase-releaseAt)/(1.0-2.0*releaseAt);
+        float flight = sin(3.141593*age);
+        vec3 p = position;
+        // Curl the paper into streams of different depths as it lifts off.
+        float wave = p.y*2.9 + p.x*.8 + phase*6.28 + seed.y*.9;
+        float scatter = seed.x*2.0-1.0;
+        p.x += wind*flight*(1.75*cos(age*3.141593) + .83*sin(wave) + scatter);
+        p.y += flight*(.48 + .38*cos(wave) + (seed.y-.5)*1.45 - .29*max(p.y,0.0));
+        p.z += flight*(.48 + 1.3*cos(wave) + scatter*1.25);
+        vec4 view = modelViewMatrix * vec4(p,1.0);
+        gl_Position = projectionMatrix * view;
+        float scale = heightPx * projectionMatrix[1][1] / (-2.0*view.z);
+        float glint = pow(max(0.0, sin(23.0*phase + seed.x*73.0)),8.0);
+        float size = mix(.037,.009+.035*seed.z*seed.z,flight);
+        gl_PointSize = max(1.0, scale*size*(1.0+.65*glint*flight));
+        vec3 page = texture2D(paper,uv).rgb;
+        vec3 color = mix(accent*accent,vec3(1.0),seed.z*seed.z+.25*glint);
+        ink = vec4(mix(page,color,smoothstep(0.0,.36,flight)),1.0-flight*(.56-.46*seed.z));
+        angle = 6.28*(seed.x+age*seed.y);
+      }`,
+    fragmentShader:`
+      varying vec4 ink;
+      varying float angle;
+      void main() {
+        vec2 p = gl_PointCoord - .5;
+        vec2 flake = abs(mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*p);
+        float edge = max(flake.x,flake.y*1.32);
+        gl_FragColor = vec4(ink.rgb, ink.a*(1.0-smoothstep(.29,.45,edge)));
+        #include <colorspace_fragment>
+      }`
+  });
+  const flecks = new T.Points(geometry,material);
+  flecks.renderOrder = 3;
+  front.add(flecks);
+  return {
+    update(phase,direction) {
+      flecks.visible = phase > 0 && phase < 1;
+      front.material.alphaTest = Math.max(.001, Math.min(phase,1-phase)/releaseWindow);
+      uniforms.phase.value = phase;
+      uniforms.wind.value = direction;
+      uniforms.heightPx.value = canvas.height;
+      uniforms.paper.value = front.material.map;
+    },
+    dispose() { mask.dispose(); }
+  };
+}
+
 export async function createScene(canvas, cards, themes, active, progress) {
   const compact = matchMedia('(max-width: 760px), (pointer: coarse)').matches;
   const context = canvas.getContext('webgl2',{alpha:true, antialias:!compact, powerPreference:'low-power'});
@@ -145,7 +242,7 @@ export async function createScene(canvas, cards, themes, active, progress) {
   const vertices = geometry.attributes.position;
   for (let i=0;i<vertices.count;i++) {
     const x = vertices.getX(i), y = vertices.getY(i);
-    vertices.setZ(i,.072*x*x+.03*y*x+.052*Math.cos(y*1.45+x));
+    vertices.setZ(i,paperDepth(x,y));
   }
   geometry.computeVertexNormals();
   function page(side) {
@@ -156,6 +253,7 @@ export async function createScene(canvas, cards, themes, active, progress) {
     return sheet;
   }
   const front = page(false), left = page(true), right = page(true);
+  const particles = paperParticles(front,canvas,tint,compact);
   function setPages(index) {
     front.material.map = maps[index];
     left.material.map = maps[(index+maps.length-1)%maps.length];
@@ -233,7 +331,7 @@ export async function createScene(canvas, cards, themes, active, progress) {
   labelBadges();
 
   let travel=0, mx=0, my=0, dx=0, dy=0, visible=true, last=0, direction=1;
-  let start=performance.now(), turn=-1000, flipped=true, target=current, frame;
+  let start=performance.now(), turn=-turnMs, flipped=true, target=current, frame;
   // The three sheets overlap. Pick the nearest curved surface under the cursor.
   const pages = [front,left,right];
   const ray = new T.Raycaster();
@@ -273,7 +371,7 @@ export async function createScene(canvas, cards, themes, active, progress) {
     const dt = Math.min(100,now-last);
     last=now;
     const t=(now-start)/1000;
-    const f=Math.min(1,Math.max(0,(now-turn)/785));
+    const f=Math.min(1,Math.max(0,(now-turn)/turnMs));
     const ease=f*f*(3-2*f), pulse=Math.sin(ease*Math.PI);
     if (!flipped && ease>=.5) {
       current=target;
@@ -294,12 +392,13 @@ export async function createScene(canvas, cards, themes, active, progress) {
     }
     const focus=front.userData.zoom;
     const drift=Math.sin(t*1.15)*.046;
-    const angle=direction*Math.PI*(ease-(flipped?1:0));
+    particles.update(f,direction);
+    const angle=direction*.23*Math.sin(ease*2*Math.PI);
     front.scale.setScalar(1+.23*focus);
     front.rotation.set(T.MathUtils.lerp(-.045+dy*.1,.13,focus)+travel*.32,
       angle+(-.18+dx*.23)*(1-focus)+travel*.89,(.052+.015*Math.sin(t*.83))*(1-focus)-pulse*.09*direction);
-    front.position.set(-Math.sin(ease*2*Math.PI)*.74*direction+travel*.46,
-      -.32+drift*(1-focus)+.23*pulse+.29*focus, .16-.54*pulse+.7*travel);
+    front.position.set(-Math.sin(ease*2*Math.PI)*.22*direction+travel*.46,
+      -.32+drift*(1-focus)+.08*pulse+.29*focus, .16-.25*pulse+.7*travel);
     shadow.position.x=front.position.x;
     shadow.material.opacity=.84-drift-pulse*.42;
     for (const [i,sheet] of [left,right].entries()) {
@@ -310,7 +409,7 @@ export async function createScene(canvas, cards, themes, active, progress) {
       sheet.rotation.set(.08+.05*lift,side*(-.46+pulse*.83+.33*lift),-side*(.19+drift)*(1-lift));
       sheet.scale.setScalar(.8+.29*lift);
       sheet.material.color.copy(tint).lerp(white,.38+.62*lift);
-      sheet.material.opacity=.54+.46*lift-.18*focus;
+      sheet.material.opacity=(.54+.46*lift-.18*focus)*(1-.86*pulse);
     }
     const span=Math.min(3.22,camera.aspect*(compact?2.39:2.56));
     for (const [i,badge] of badges.entries()) {
@@ -347,10 +446,17 @@ export async function createScene(canvas, cards, themes, active, progress) {
       if (target===index) return;
       clearHover();
       target=index;
-      direction=sign;
-      turn=performance.now();
+      // A second click mid-flight can retarget the loose particles without
+      // flashing a solid page for a frame between selections.
+      const now=performance.now();
+      if (now-turn>=turnMs) {
+        direction=sign;
+        turn=now;
+      } else if (flipped) {
+        turn=now-(turnMs-(now-turn));
+      }
       flipped=false;
-      if (!visible) { setPages(index); current=index; labelBadges(); flipped=true; turn=-1000; }
+      if (!visible) { setPages(index); current=index; labelBadges(); flipped=true; turn=-turnMs; }
     },
     scroll(value) { travel=value; clearHover(); },
     stop() {
@@ -363,6 +469,7 @@ export async function createScene(canvas, cards, themes, active, progress) {
       document.documentElement.removeEventListener('pointerleave',clearHover);
       window.removeEventListener('blur',clearHover);
       world.traverse(obj=>{ obj.material?.dispose(); obj.geometry?.dispose(); });
+      particles.dispose();
       for (const map of [...maps,halo]) map.dispose();
       for (const badge of badges) badge.material.map.dispose();
       renderer.dispose();
