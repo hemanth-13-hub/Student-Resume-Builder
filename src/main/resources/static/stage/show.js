@@ -39,7 +39,33 @@ const sampleFor = key => samples.find(sample => sample.dataset.sample === key) |
 const ring = i => (i + choices.length) % choices.length;
 const clamp = n => Math.min(1, Math.max(0,n));
 
-function select(index, direction, initial = false) {
+// The preview and gallery share one clock. A manual pick gets a full seven seconds.
+const rotationMs = 7000;
+const controls = all('.autoplay');
+let paused = reduced.matches;
+let timer;
+function scheduleRotation() {
+  clearTimeout(timer);
+  const label = paused ? 'Play template slideshow' : 'Pause template slideshow';
+  const running = !paused && !document.hidden && !$('dialog[open]');
+  for (const button of controls) {
+    button.hidden = false;
+    button.classList.toggle('paused', paused);
+    button.setAttribute('aria-label', label);
+    button.title = label;
+    const countdown = button.querySelector('circle');
+    for (const animation of countdown.getAnimations()) animation.cancel();
+    if (running && !reduced.matches) {
+      countdown.animate([{strokeDashoffset:100}, {strokeDashoffset:0}], rotationMs);
+    }
+  }
+  if (running) timer = setTimeout(() => select(active+1, 1, 'auto'), rotationMs);
+}
+for (const button of controls) {
+  button.onclick = () => { paused = !paused; scheduleRotation(); };
+}
+
+function select(index, direction, source = 'manual') {
   const previous = active;
   active = ring(index);
   const choice = choices[active];
@@ -56,6 +82,9 @@ function select(index, direction, initial = false) {
   for (const item of choices) item.setAttribute('aria-current', String(item === choice));
   for (const link of all('.builder-link')) link.href = base + choice.search;
   if ($('.register-link')) $('.register-link').href = '/register' + choice.search;
+  const live = source === 'auto' ? 'off' : 'polite';
+  $('#current').parentElement.setAttribute('aria-live', live);
+  $('#chosen').setAttribute('aria-live', live);
   $('#current').textContent = $('#chosen').textContent = name;
   $('#description').textContent = descriptions[key];
   title.replaceChildren();
@@ -66,7 +95,7 @@ function select(index, direction, initial = false) {
   }
   title.classList.toggle('one', !name.includes(' '));
   title.classList.toggle('long', name.length > 9 && !name.includes(' '));
-  if (!initial && previous !== active && !reduced.matches) {
+  if (source !== 'initial' && previous !== active && !reduced.matches) {
     title.animate([
       {opacity:0, translate:(direction*42)+'px 20px', filter:'blur(12px)', scale:'.86'},
       {opacity:1, translate:'0 0', filter:'blur(0)', scale:'1'}
@@ -79,8 +108,9 @@ function select(index, direction, initial = false) {
     button.style.setProperty('--d', offset);
     button.style.setProperty('--depth', Math.abs(offset));
   });
-  if (!initial) history.replaceState(null, '', choice.search + location.hash);
+  if (source === 'manual') history.replaceState(null, '', choice.search + location.hash);
   scene?.choose(active, direction);
+  if (source !== 'initial') scheduleRotation();
 }
 
 function jump(i) {
@@ -91,7 +121,9 @@ function next() { select(active+1, 1); }
 $('#previous').onclick = $('.back').onclick = previous;
 $('#next').onclick = $('.forward').onclick = next;
 for (const button of all('[data-dialog]')) {
-  button.onclick = () => document.getElementById(button.dataset.dialog).showModal();
+  const dialog = document.getElementById(button.dataset.dialog);
+  button.onclick = () => { dialog.showModal(); scheduleRotation(); };
+  dialog.addEventListener('close', scheduleRotation);
 }
 choices.forEach((link, i) => {
   link.onclick = event => { event.preventDefault(); jump(i); };
@@ -103,7 +135,7 @@ choices.forEach((link, i) => {
   sheet.className = 'sheet ' + link.dataset.layout;
   cards[i].querySelector('.mini').append(sheet);
 });
-select(active, 1, true);
+select(active, 1, 'initial');
 for (const area of [$('#templates'),$('.collection-scene')]) {
   let start;
   area.addEventListener('pointerdown', event => {
@@ -204,5 +236,10 @@ async function start() {
   }
 }
 $('#scene').addEventListener('webglcontextlost',fallback);
-reduced.addEventListener('change', () => { if (reduced.matches) fallback(); scrollPose(); });
-start();
+reduced.addEventListener('change', () => {
+  if (reduced.matches) { paused = true; fallback(); }
+  scrollPose();
+  scheduleRotation();
+});
+document.addEventListener('visibilitychange', scheduleRotation);
+start().then(scheduleRotation);

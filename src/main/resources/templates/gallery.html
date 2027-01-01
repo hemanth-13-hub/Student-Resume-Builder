@@ -167,6 +167,7 @@
           </div>
         </div>
         <button id="next" aria-label="Next template">→</button>
+        <button th:replace="~{gallery :: autoplay}"></button>
       </div>
     </section>
   </div>
@@ -203,6 +204,13 @@
 </dialog>
 <script type="module" src="stage/show.js"></script>
 <th:block th:if="${false}">
+  <button th:fragment="autoplay" type="button" class="autoplay" hidden>
+    <svg viewBox="0 0 44 44" aria-hidden="true">
+      <circle cx="22" cy="22" r="21" pathLength="100"/>
+      <path class="pause" d="M16 15h4v14h-4zM24 15h4v14h-4z"/>
+      <path class="play" d="M17 14l13 8-13 8z"/>
+    </svg>
+  </button>
   <div id="loader" th:fragment="loader" hidden aria-hidden="true">
     <div class="progress">
       <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="56" pathLength="100"/></svg>
@@ -231,6 +239,7 @@
       <button class="back" aria-label="Previous layout">←</button>
       <strong aria-live="polite" id="chosen" th:text="${layout.title}"></strong>
       <button class="forward" aria-label="Next layout">→</button>
+      <button th:replace="~{gallery :: autoplay}"></button>
     </div>
     <p id="description"></p>
     <a class="builder-link action" href="#templates">Use this template <span>→</span></a>
