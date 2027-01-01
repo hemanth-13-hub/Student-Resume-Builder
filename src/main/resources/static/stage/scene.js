@@ -272,7 +272,7 @@ export async function createScene(canvas, cards, colors, active, progress) {
       sheet.scale.setScalar(.8);
       sheet.material.color.copy(tint).lerp(white,.38);
     }
-    const span=Math.min(3.22,camera.aspect*2.56);
+    const span=Math.min(3.22,camera.aspect*(compact?2.39:2.56));
     for (const [i,badge] of badges.entries()) {
       const side=i===0?-1:1;
       badge.position.set(span*side*.85,[.63,1.21,-1.06][i]+.09*Math.sin(t+i),.57);
@@ -286,7 +286,7 @@ export async function createScene(canvas, cards, colors, active, progress) {
     clip.rotation.set(.23,.25*Math.sin(t),-.6+pulse*1.7);
     plane.position.set(-span*.9,1.18+drift*2+.5*pulse,.1);
     plane.rotation.set(.43+.15*Math.sin(t),.23,.06+drift+.42*pulse);
-    plane.scale.setScalar(Math.min(1,camera.aspect*.77));
+    plane.scale.setScalar(Math.min(1,camera.aspect*(compact?.67:.77)));
     pencil.scale.setScalar(target%2===0?.93:.68);
     clip.scale.setScalar(target%2===0?.97:1.41);
     stars.rotation.z=.021*t+direction*.18*pulse;

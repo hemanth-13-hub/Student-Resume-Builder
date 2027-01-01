@@ -112,7 +112,7 @@ for (const area of [$('#templates'), $('#collection')]) {
 }
 
 // The page uses native scrolling. Each pose is a function of position, in both directions.
-const intro = $('.intro'), hero = $('.hero'), collection = $('#collection'), guide = $('#guide');
+const intro = $('.intro'), stage = $('#templates'), collection = $('#collection'), guide = $('#guide');
 const plane = $('.flight').cloneNode(true);
 $('.finale').append(plane);
 for (const [i,step] of all('#guide li').entries()) {
@@ -132,7 +132,8 @@ let waiting = false;
 function scrollPose() {
   waiting = false;
   const progress = element => clamp(1-element.getBoundingClientRect().top / innerHeight);
-  const travel = reduced.matches ? 0 : clamp(-hero.getBoundingClientRect().top / hero.offsetHeight);
+  // On phones the intro precedes the paper. Only move the camera as the paper scrolls away.
+  const travel = reduced.matches ? 0 : clamp(-stage.getBoundingClientRect().top / stage.offsetHeight);
   const reveal = reduced.matches ? 1 : progress(collection);
   const how = reduced.matches ? 1 : progress(guide);
   const rise = reduced.matches ? 1 : progress($('.finale'));
