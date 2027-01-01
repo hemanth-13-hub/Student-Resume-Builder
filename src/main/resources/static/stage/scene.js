@@ -196,8 +196,10 @@ export async function createScene(canvas, cards, themes, active, progress) {
   world.add(stars);
 
   // Skill markers sit slightly in front of the side sheets and turn with the camera.
-  const skills = {3:['</>', 'Java', 'SQL'],4:['+', 'BLS', 'Care'],5:['%', 'MBA', 'Sales'],
-    6:['Σ', 'Data', 'MSc'],7:['UX', 'UI', 'Aa']};
+  const skills = {
+    ENGINEERING:['</>', 'Java', 'SQL'], CLINICAL:['+', 'BLS', 'Care'],
+    BUSINESS:['%', 'MBA', 'Sales'], RESEARCH:['Σ', 'Data', 'MSc'], PORTFOLIO:['UX', 'UI', 'Aa']
+  };
   const badges = Array.from({length:3}, () => {
     const image = document.createElement('canvas');
     image.width=256; image.height=160;
@@ -208,7 +210,8 @@ export async function createScene(canvas, cards, themes, active, progress) {
     return badge;
   });
   function labelBadges() {
-    const labels=skills[current];
+    const labels=skills[cards[current].dataset.key];
+    plane.visible=pencil.visible=!labels;
     for (const [i,badge] of badges.entries()) {
       badge.visible=!!labels;
       if (!labels) continue;
@@ -316,7 +319,6 @@ export async function createScene(canvas, cards, themes, active, progress) {
       badge.rotation.set(.12,-side*.38,-side*.18+.14*Math.sin(t+i)+pulse);
       badge.scale.setScalar(Math.min(.97,camera.aspect*.74)*(1-.55*pulse));
     }
-    plane.visible=pencil.visible=!skills[current];
     pencil.position.set(span,-.55+drift*2+.54*pulse,.78);
     pencil.rotation.set(.12,.24*Math.sin(t*.63),-.44+drift-pulse*.69);
     clip.position.set(-span*.96,-1.22-drift*2+.34*pulse,.4);

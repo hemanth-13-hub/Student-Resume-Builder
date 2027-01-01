@@ -62,9 +62,9 @@ class ResumeController {
 
     enum Layout {
         CLASSIC("Academic Classic"),
-        MODERN("Modern Minimal"),
-        EDITORIAL("Editorial"),
         ENGINEERING("Engineering"),
+        EDITORIAL("Editorial"),
+        MODERN("Modern Minimal"),
         CLINICAL("Clinical"),
         BUSINESS("Business"),
         RESEARCH("Research"),

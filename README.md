@@ -21,9 +21,9 @@ Any student can choose any layout. Empty optional sections disappear. The same s
 | Template | First sections | Style |
 | --- | --- | --- |
 | Academic Classic | Education, skills | Green accent and serif name |
-| Modern Minimal | Education, skills | Blue headings and side rule |
-| Editorial | Education, skills | Centered name and italic headings |
 | Engineering | Skills, projects | Compact sans serif with dark blue headings |
+| Editorial | Education, skills | Centered name and italic headings |
+| Modern Minimal | Education, skills | Blue headings and side rule |
 | Clinical | Education, certifications | Serif type and dark teal headings |
 | Business | Experience, achievements | Centered heading and charcoal body |
 | Research | Education, projects | Serif text with purple headings |

@@ -1,33 +1,36 @@
 // Shared by the server-rendered gallery and the account-free export.
 const $ = selector => document.querySelector(selector);
 const all = selector => [...document.querySelectorAll(selector)];
-const choices = all('.choices a');
-const cards = all('.deck button');
 const samples = all('.papers [data-sample]');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const base = $('.intro .builder-link').getAttribute('href').split('?')[0];
-// Keep the colors attached to the layout, even if the carousel is reordered.
+// The two carousels use this order, even with markup from an older server.
 const palettes = {
   CLASSIC:     {name:'Midnight Emerald',            night:'#021d19', tone:'#47efb0', glow:'#00b784'},
-  MODERN:      {name:'Arctic Ice',                  night:'#061b2d', tone:'#adf2ff', glow:'#3dbcff'},
+  ENGINEERING: {name:'Arctic Ice',                  night:'#061b2d', tone:'#adf2ff', glow:'#3dbcff'},
   EDITORIAL:   {name:'Sunset Coral',                night:'#2d1113', tone:'#ff9480', glow:'#ff5942'},
-  ENGINEERING: {name:'Amethyst',                    night:'#1b0d31', tone:'#c296ff', glow:'#9742f6'},
+  MODERN:      {name:'Amethyst',                    night:'#1b0d31', tone:'#c296ff', glow:'#9742f6'},
   CLINICAL:    {name:'Pistachio',                   night:'#12220f', tone:'#c3ef98', glow:'#84c950'},
   BUSINESS:    {name:'Champagne Gold',              night:'#251c0d', tone:'#ffe1a1', glow:'#e3a647'},
   RESEARCH:    {name:'Lavender',                    night:'#191838', tone:'#e1d5ff', glow:'#a79afc'},
   PORTFOLIO:   {name:'Sunset Coral + Champagne Gold', night:'#30180e', tone:'#ffcb86', glow:'#ff7259'}
 };
+const order = Object.keys(palettes);
+const choices = all('.choices a').sort((a,b) => order.indexOf(a.dataset.layout) - order.indexOf(b.dataset.layout));
+const cards = choices.map(choice => $('.deck button[data-key="' + choice.dataset.layout + '"]'));
+$('.choices').append(...choices);
+$('.deck').append(...cards);
 const themes = choices.map(choice => palettes[choice.dataset.layout] ?? palettes.CLASSIC);
-const descriptions = [
-  'Education first, with a serif name and green headings.',
-  'Clean type and blue section headings highlight your education and skills.',
-  'A centered headline and serif type introduce your education.',
-  'Lead with technical skills and project results.',
-  'Start with your education, certifications and clinical experience.',
-  'Put work experience and achievements first.',
-  'Show education, research projects and achievements together.',
-  'Lead with your projects, skills and achievements.'
-];
+const descriptions = {
+  CLASSIC: 'Education first, with a serif name and green headings.',
+  ENGINEERING: 'Lead with technical skills and project results.',
+  EDITORIAL: 'A centered headline and serif type introduce your education.',
+  MODERN: 'Clean type and blue section headings highlight your education and skills.',
+  CLINICAL: 'Start with your education, certifications and clinical experience.',
+  BUSINESS: 'Put work experience and achievements first.',
+  RESEARCH: 'Show education, research projects and achievements together.',
+  PORTFOLIO: 'Lead with your projects, skills and achievements.'
+};
 let active = Math.max(0, choices.findIndex(link => link.search === location.search ||
   (!location.search && link.getAttribute('aria-current') === 'true')));
 let scene;
@@ -54,7 +57,7 @@ function select(index, direction, initial = false) {
   for (const link of all('.builder-link')) link.href = base + choice.search;
   if ($('.register-link')) $('.register-link').href = '/register' + choice.search;
   $('#current').textContent = $('#chosen').textContent = name;
-  $('#description').textContent = descriptions[active];
+  $('#description').textContent = descriptions[key];
   title.replaceChildren();
   for (const word of name.split(' ')) {
     const line = document.createElement('span');
