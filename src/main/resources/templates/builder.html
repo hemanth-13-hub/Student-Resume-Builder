@@ -36,6 +36,7 @@
     </div>
     <p class="error" role="alert" th:if="${error}" th:text="${error}"></p>
 
+    <th:block th:fragment="fields">
     <details open>
       <summary>Personal details</summary>
       <div class="fields">
@@ -114,6 +115,7 @@
       <summary>Achievements</summary>
       <label>Awards and achievements<textarea rows="3" th:field="*{achievements}" placeholder="One achievement per line"></textarea></label>
     </details>
+    </th:block>
     <div class="editor-actions">
       <button class="action full-preview">Preview résumé →</button>
       <button th:if="${accountsEnabled}" class="outline" type="submit" formaction="/drafts" formnovalidate
@@ -154,6 +156,7 @@
 </script>
 <script src="/programs.js"></script>
 <script src="/builder.js"></script>
+<script src="/entries.js"></script>
 <script th:if="${accountsEnabled}" src="/github.js"></script>
 </body>
 </html>

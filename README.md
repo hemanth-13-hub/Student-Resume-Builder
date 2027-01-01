@@ -1,8 +1,16 @@
 # Student Résumé Builder
 
+[Open the free browser edition](https://hemanth-13-hub.github.io/Student-Resume-Builder/) to try the eight templates, check pasted text or print a résumé. Choose **Save as PDF** in your browser. Save before leaving the page. This edition keeps the form in the tab and has no accounts, server uploads or saved drafts.
+
 A Java web project by Last Avengers at Aditya University. Students can compare eight layouts, build a résumé with a live preview and download a PDF or editable Word document. PostgreSQL adds accounts, saved drafts, project import, private score checks and an opt-in gallery.
 
 See the [project report, diagrams and viva guide](docs/PROJECT.md). The site follows the device’s dark mode setting while keeping résumé sheets light.
+
+### Homepage and free hosting
+
+The homepage renders the existing sample résumés on curved sheets with [Three.js r180](https://github.com/mrdoob/three.js/tree/r180). Its two runtime modules and [MIT license](src/main/resources/static/stage/LICENSE) are served locally. Native scrolling controls the camera. Reduced motion and browsers without WebGL use the HTML preview. Use the arrows, swipe or select a layout in the collection.
+
+With JDK 25, run `./mvnw -Dtest=PublicSiteExportTest test` (Windows `mvnw.cmd -Dtest=PublicSiteExportTest test`) to render the public files under `target/public-site`. Serve that folder over HTTP to test the modules. The Pages workflow publishes only this output from main. The public checklist is an eight-rule text estimate. Run the Spring Boot app with PostgreSQL for the complete checker, file uploads, Word downloads, accounts, GitHub imports and moderated examples.
 
 ## Choose a template
 

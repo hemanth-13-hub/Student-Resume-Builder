@@ -17,7 +17,8 @@ check_redirect() {
   local headers destination status
   headers=$(request "$1")
   status=$(awk '/^HTTP\// {code=$2} END {print code}' <<< "$headers")
-  [[ "$status" == "$2" ]] || fail "$1 expected $2, received $status"
+  # Login can use Found or See Other. Still require the exact same-origin login URL.
+  [[ "$status" == "$2" || ( "$2" == 302 && "$status" == 303 ) ]] || fail "$1 expected $2, received $status"
   destination=$(awk 'tolower($1) == "location:" {print $2}' <<< "$headers")
   if [[ "$2" == 302 && "$destination" == "/login" ]]; then destination="$base/login"; fi
   [[ "$destination" == "$3" ]] || fail "$1 redirect destination"

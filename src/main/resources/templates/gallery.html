@@ -5,12 +5,14 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Student Résumé Builder</title>
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="stage/show.css">
 </head>
-<body class="home">
+<body class="home cinema">
+<div th:replace="~{gallery :: loader}"></div>
 <header>
   <a href="/" class="brand"><span class="logomark" aria-hidden="true"></span>Student Résumé Builder</a>
   <nav aria-label="Main">
-    <a href="#templates">Templates</a>
+    <a href="#collection">Templates</a>
     <a th:if="${accountsEnabled}" href="/gallery">Student examples</a>
     <a th:if="${accountsEnabled and signedIn}" href="/drafts">My résumés</a>
     <a href="#guide">How it works</a>
@@ -27,6 +29,7 @@
 <main>
   <div class="hero">
     <section class="intro">
+      <div class="kicker">From campus to career</div>
       <h1>Your first résumé,<br><em>made simple.</em></h1>
       <p>Choose a template and turn your coursework, projects and experience into a résumé for your next opportunity.</p>
       <div class="actions">
@@ -38,7 +41,12 @@
       <small th:if="${accountsEnabled}">Check a résumé privately with a text-based checklist.</small>
     </section>
 
-    <section id="templates" aria-label="Résumé templates" tabindex="-1">
+    <section th:fragment="templates" id="templates" aria-label="Résumé templates" tabindex="-1">
+      <div class="stage">
+        <div class="lights"></div>
+        <div class="backtype" aria-hidden="true">Classic</div>
+        <canvas id="scene" aria-hidden="true"></canvas>
+      </div>
       <div class="papers">
         <!-- Stationery belongs to the gallery only. The sample stays a normal, readable document. -->
         <svg class="flight" aria-hidden="true" focusable="false" viewBox="0 0 184 128" fill="none">
@@ -153,7 +161,7 @@
         <div aria-live="polite" aria-atomic="true">
           <strong id="current" th:text="${layout.title}"></strong>
           <div class="choices">
-            <a th:each="option : ${layouts}" th:href="@{/(layout=${option})}"
+            <a th:each="option : ${layouts}" th:href="|?layout=${option}|"
                th:data-layout="${option.name()}" th:aria-label="${option.title}"
                th:attr="aria-current=${option == layout ? 'true' : 'false'}"></a>
           </div>
@@ -162,6 +170,7 @@
       </div>
     </section>
   </div>
+  <section th:replace="~{gallery :: collection}"></section>
   <section id="guide">
     <h2>How it works</h2>
     <ol>
@@ -171,6 +180,12 @@
     </ol>
   </section>
 </main>
+<section th:fragment="finale" class="finale">
+  <h2>Build your<br><em>dream résumé</em></h2>
+  <p>Turn your coursework and experience into your next opportunity.</p>
+  <a class="action builder-link" th:href="${browserEdition == true ? 'builder.html' : '/builder?layout=' + layout.name()}">Build my résumé →</a>
+  <div class="horizon" aria-hidden="true"></div>
+</section>
 <footer>
   <span>Last Avengers · Aditya University</span>
   <a href="https://github.com/hemanth-13-hub/Student-Resume-Builder">View on GitHub ↗</a>
@@ -186,43 +201,40 @@
   <p>Run with PostgreSQL and sign in to check a résumé.</p>
   <form method="dialog"><button class="outline">Close</button></form>
 </dialog>
-<script>
-  const choices = Array.from(document.querySelectorAll('.choices a'));
-  const samples = document.querySelectorAll('.papers [data-sample]');
-  let selected = choices.findIndex(choice => choice.getAttribute('aria-current') === 'true');
-
-  function showTemplate(index) {
-    selected = (index + choices.length) % choices.length;
-    const choice = choices[selected];
-    for (const item of choices) {
-      item.setAttribute('aria-current', String(item === choice));
-    }
-    const layout = choice.dataset.layout;
-    const specialized = Array.from(samples).some(sample => sample.dataset.sample === layout);
-    for (const sample of samples) {
-      sample.hidden = sample.dataset.sample !== (specialized ? layout : 'general');
-      if (!sample.hidden) sample.className = 'sheet ' + layout;
-    }
-    document.getElementById('current').textContent = choice.getAttribute('aria-label');
-    for (const link of document.querySelectorAll('.builder-link')) {
-      link.href = '/builder?layout=' + choice.dataset.layout;
-    }
-    const register = document.querySelector('.register-link');
-    if (register) register.href = '/register?layout=' + choice.dataset.layout;
-    history.replaceState(null, '', choice.search + location.hash);
-  }
-
-  choices.forEach((choice, index) => {
-    choice.addEventListener('click', event => {
-      event.preventDefault();
-      showTemplate(index);
-    });
-  });
-  document.getElementById('previous').onclick = () => showTemplate(selected - 1);
-  document.getElementById('next').onclick = () => showTemplate(selected + 1);
-  for (const button of document.querySelectorAll('[data-dialog]')) {
-    button.onclick = () => document.getElementById(button.dataset.dialog).showModal();
-  }
-</script>
+<script type="module" src="stage/show.js"></script>
+<th:block th:if="${false}">
+  <div id="loader" th:fragment="loader" hidden aria-hidden="true">
+    <div class="progress">
+      <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="56" pathLength="100"/></svg>
+      <i></i>
+      <strong>0%</strong>
+    </div>
+  </div>
+  <section id="collection" th:fragment="collection">
+    <svg class="ribbon" aria-hidden="true" viewBox="0 0 1200 120">
+      <path id="wave" d="M-50 81 Q285 -16 600 62 T1250 44" fill="none"/>
+      <text><textPath href="#wave" startOffset="0%">BUILD YOUR FUTURE ✦ YOUR SKILLS. YOUR STORY. ✦ FROM CAMPUS TO CAREER. ✦ BUILD YOUR FUTURE ✦ YOUR SKILLS. YOUR STORY.</textPath></text>
+    </svg>
+    <h2>Explore résumé templates</h2>
+    <p>Choose a layout to see it up close.</p>
+    <div class="collection-scene">
+      <div class="deck">
+        <button th:each="option : ${layouts}" type="button" th:data-key="${option.name()}"
+                th:aria-label="${option.title}" th:aria-pressed="${layout == option}">
+          <span class="pedestal"></span>
+          <span class="mini"></span>
+          <span class="caption" th:text="${option.title}"></span>
+        </button>
+      </div>
+    </div>
+    <div class="browse">
+      <button class="back" aria-label="Previous layout">←</button>
+      <strong aria-live="polite" id="chosen" th:text="${layout.title}"></strong>
+      <button class="forward" aria-label="Next layout">→</button>
+    </div>
+    <p id="description"></p>
+    <a class="builder-link action" href="#templates">Use this template <span>→</span></a>
+  </section>
+</th:block>
 </body>
 </html>

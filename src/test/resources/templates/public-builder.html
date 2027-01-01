@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Your details · Student Résumé Builder</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body class="workspace">
+<header>
+  <a class="brand" href="./"><span class="logomark" aria-hidden="true"></span>Student Résumé Builder</a>
+  <div class="account"><a href="./">Templates</a></div>
+</header>
+<main class="editor">
+  <form id="details" method="post" autocomplete="off" th:object="${draft}">
+    <div class="editor-heading">
+      <h1>Your details</h1>
+      <a class="mobile-jump" href="#live">Live preview ↓</a>
+    </div>
+    <p class="hint">Your details stay in this tab. Save a PDF before you refresh or leave.</p>
+    <noscript>Enable JavaScript to preview and print your résumé.</noscript>
+    <label>Template
+      <select id="layout">
+        <option th:each="option : ${layouts}" th:value="${option}" th:text="${option.title}"></option>
+      </select>
+    </label>
+    <th:block th:replace="~{builder :: fields}"></th:block>
+    <div class="editor-actions">
+      <button class="action full-preview" disabled>Print or save PDF</button>
+    </div>
+    <p class="hint">In Chrome, choose Save as PDF and turn off headers and footers under More settings.</p>
+  </form>
+  <aside id="live" aria-label="Live preview">
+    <div class="preview-heading">
+      <span class="eyebrow">Live preview</span>
+      <a class="mobile-jump" href="#details">Edit ↑</a>
+      <button class="outline" form="details" disabled>Print or save PDF</button>
+    </div>
+    <div id="paper"></div>
+  </aside>
+</main>
+<script src="catalog.js"></script>
+<script src="programs.js"></script>
+<script src="local.js"></script>
+<script src="entries.js"></script>
+</body>
+</html>

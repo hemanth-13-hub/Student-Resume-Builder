@@ -53,6 +53,7 @@ class WebSecurity {
                 org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter.class)
             .authorizeHttpRequests(access -> access
                 .requestMatchers("/", "/style.css", "/error").permitAll()
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/stage/**").permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/gallery").permitAll()
                 .requestMatchers("/register", "/account/**").anonymous()
                 .anyRequest().authenticated())

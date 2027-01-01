@@ -1,0 +1,328 @@
+import * as T from './three.module.min.js';
+
+// Paint the actual Thymeleaf samples using their computed typography and colours.
+// The texture is local and independent of the camera's distance from the sheet.
+function textureFor(article, compact) {
+  const page = document.createElement('canvas');
+  const ratio = compact ? 1.5 : 2.5;
+  page.width = 420*ratio;
+  page.height = 560*ratio;
+  const ctx = page.getContext('2d');
+  ctx.scale(ratio,ratio);
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0,0,420,560);
+  const paper = getComputedStyle(article);
+  for (const side of ['Top','Left']) {
+    ctx.fillStyle = paper['border'+side+'Color'];
+    const size = parseFloat(paper['border'+side+'Width']);
+    ctx.fillRect(0,0,side==='Top'?420:size,side==='Left'?560:size);
+  }
+  let y = 49;
+  for (const node of article.children) {
+    const s = getComputedStyle(node);
+    const heading = node.tagName === 'H3';
+    const name = node.tagName === 'H2';
+    const size = name ? 37 : heading ? 14 : node.classList.contains('role') ? 17 : 15;
+    const centered = s.textAlign === 'center';
+    if (heading) y += 21;
+    ctx.font = s.fontStyle+' '+s.fontWeight+' '+size+'px '+s.fontFamily;
+    ctx.textBaseline = 'top';
+    ctx.textAlign = centered ? 'center' : 'start';
+    ctx.letterSpacing = heading ? '1px' : name ? '-1px' : '0px';
+    if (heading) {
+      ctx.fillStyle = s.backgroundColor;
+      ctx.fillRect(33,y-5,354,27);
+    }
+    ctx.fillStyle = s.color;
+    const text = node.textContent.trim();
+    const words = (s.textTransform === 'uppercase' ? text.toUpperCase() : text).split(/\s+/);
+    let line = '';
+    for (const word of [...words, null]) {
+      if (line && (!word || ctx.measureText(line+' '+word).width > 345)) {
+        ctx.fillText(line,centered?210:39,y);
+        y += size*1.36;
+        line = '';
+      }
+      if (word) line += (line?' ':'')+word;
+    }
+    if (heading && parseFloat(s.borderBottomWidth)) {
+      ctx.fillStyle = s.borderBottomColor;
+      ctx.fillRect(39,y+2,342,1);
+    }
+    y += heading ? 13 : node.tagName==='P' ? 9 : 3;
+  }
+  const map = new T.CanvasTexture(page);
+  map.colorSpace = T.SRGBColorSpace;
+  map.anisotropy = 4;
+  return map;
+}
+
+function glowMap() {
+  const image = document.createElement('canvas');
+  image.width = image.height = 128;
+  const ctx = image.getContext('2d');
+  const glow = ctx.createRadialGradient(64,64,0,64,64,64);
+  for (const [at,a] of [[0,1],[.28,.53],[.66,.13],[1,0]]) glow.addColorStop(at,'rgba(255,255,255,'+a+')');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0,0,128,128);
+  return new T.CanvasTexture(image);
+}
+
+export async function createScene(canvas, cards, colors, active, progress) {
+  const compact = matchMedia('(max-width: 760px), (pointer: coarse)').matches;
+  const context = canvas.getContext('webgl2',{alpha:true, antialias:!compact, powerPreference:'low-power'});
+  if (!context) throw new Error('WebGL is unavailable');
+  const renderer = new T.WebGLRenderer({canvas,context,alpha:true,antialias:!compact});
+  const world = new T.Scene();
+  const camera = new T.PerspectiveCamera(38,1,.1,45);
+  const resize = new ResizeObserver(() => {
+    const {clientWidth:w,clientHeight:h} = canvas;
+    if (!w || !h) return;
+    renderer.setPixelRatio(Math.min(devicePixelRatio,compact?1.25:1.8));
+    renderer.setSize(w,h,false);
+    camera.aspect = w/h;
+    camera.updateProjectionMatrix();
+  });
+  resize.observe(canvas);
+  const maps = [];
+  for (const card of cards) {
+    const map = textureFor(card.querySelector('article'),compact);
+    renderer.initTexture(map);
+    maps.push(map);
+    progress(35 + 7*maps.length);
+    if (maps.length%2===0) await new Promise(requestAnimationFrame);
+  }
+  const theme = colors.map(c=>new T.Color(c));
+  const tint = theme[active()].clone();
+  const halo = glowMap();
+  const material = (color,props={})=>new T.MeshStandardMaterial({color,...props});
+  function mesh(parent,shape,surface,x=0,y=0,z=0) {
+    const object = new T.Mesh(shape,surface);
+    object.position.set(x,y,z);
+    parent.add(object);
+    return object;
+  }
+  const cylinder = (r,h,mat,y) => mesh(world,new T.CylinderGeometry(r,r,h,80),mat,0,y,0);
+  const key = new T.DirectionalLight(0xfffaf5,1.53);
+  key.position.set(-3,5,6);
+  const rim = new T.SpotLight(tint,68,16,.63,.78);
+  rim.position.set(1,4.4,1.5);
+  rim.target.position.y = -2.7;
+  world.add(key,rim,rim.target,new T.HemisphereLight(0xf2f6ff,0xb6cdd8,1.68));
+  const glow = new T.PointLight(tint,9,5);
+  glow.position.set(0,-2.42,1.4);
+  world.add(glow);
+
+  // Brushed circular plinth, luminous inlay and a soft contact shadow.
+  const surface = material(0x17202a,{metalness:.42,roughness:.28});
+  const line = new T.MeshBasicMaterial();
+  const edge = new T.MeshBasicMaterial();
+  cylinder(2.45,.09,material(0x090d13),-2.97);
+  cylinder(2.54,.24,surface,-2.82);
+  cylinder(2.55,.032,line,-2.715);
+  cylinder(2.49,.032,edge,-2.683);
+  cylinder(2.4,.022,surface,-2.663);
+  function horizontalPlane(w,h,y,opacity,additive) {
+    const mat = new T.MeshBasicMaterial({map:halo,transparent:true,depthWrite:false,opacity,
+      blending:additive?T.AdditiveBlending:T.NormalBlending,color:additive?0xffffff:0x000000});
+    const plane = mesh(world,new T.PlaneGeometry(w,h),mat,0,y);
+    plane.rotation.x = -Math.PI/2;
+    return plane;
+  }
+  const floor = horizontalPlane(12,8,-3.035,.95,true);
+  const shadow = horizontalPlane(4.1,1.5,-2.64,.9,false);
+  const bloom = new T.Sprite(new T.SpriteMaterial({map:halo,transparent:true,opacity:.43,
+    blending:T.AdditiveBlending,depthWrite:false}));
+  bloom.position.set(0,-2.71,2.63);
+  bloom.scale.set(6.2,.53,1);
+  world.add(bloom);
+
+  const geometry = new T.PlaneGeometry(3.12,4.16,32,14);
+  const vertices = geometry.attributes.position;
+  for (let i=0;i<vertices.count;i++) {
+    const x = vertices.getX(i), y = vertices.getY(i);
+    vertices.setZ(i,.072*x*x+.03*y*x+.052*Math.cos(y*1.45+x));
+  }
+  geometry.computeVertexNormals();
+  function page(side) {
+    const mat = material(0xffffff,{map:maps[0],roughness:.83,side:T.DoubleSide,
+      transparent:side,opacity:side?.54:1,depthWrite:!side});
+    return mesh(world,geometry,mat);
+  }
+  const front = page(false), left = page(true), right = page(true);
+  function setPages(index) {
+    front.material.map = maps[index];
+    left.material.map = maps[(index+maps.length-1)%maps.length];
+    right.material.map = maps[(index+1)%maps.length];
+  }
+  let current = active();
+  setPages(current);
+
+  // Stationery has actual depth. The pencil is a hexagonal barrel with a ferrule and graphite tip.
+  const pencil = new T.Group(), clip = new T.Group(), plane = new T.Group();
+  world.add(pencil,clip,plane);
+  const metal = material(0xffce78,{metalness:.5,roughness:.23});
+  for (const [a,b,length,y,color,sides] of [
+    [.077,.077,1.38,0,0xffae23,6],[.081,.081,.16,.74,0xc1c8c9,24],
+    [.076,.076,.19,.905,0xf06b6b,18],[.077,.018,.24,-.81,0xf8d5a0,6],
+    [.018,0,.09,-.975,0x222434,8]
+  ]) mesh(pencil,new T.CylinderGeometry(a,b,length,sides),material(color),0,y);
+  const path = new T.CatmullRomCurve3([
+    [-.11,.13],[-.11,-.29],[0,-.39],[.11,-.29],[.11,.29],[.02,.375],[-.065,.29],
+    [-.065,-.22],[0,-.28],[.061,-.22],[.061,.15]
+  ].map(([x,y])=>new T.Vector3(x,y,0)));
+  mesh(clip,new T.TubeGeometry(path,80,.019,8,false),metal);
+  for (const side of [-1,1]) {
+    const g = new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute([
+      .78,.32,0, -.63,.42*side,.15, -.36,-.09,.02,
+      .78,.32,0, -.36,-.09,.02, -.28,-.29,-.18
+    ],3));
+    g.computeVertexNormals();
+    mesh(plane,g,material(side>0?0xf8ffff:0xa4c9eb,{side:T.DoubleSide}));
+  }
+  const dust = new T.BufferGeometry();
+  const positions = [];
+  for (let i=0;i<(compact?36:96);i++) positions.push(Math.random()*12-6,Math.random()*8-4,Math.random()*3-3);
+  dust.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  const stars = new T.Points(dust,new T.PointsMaterial({map:halo,size:.062,transparent:true,
+    depthWrite:false,blending:T.AdditiveBlending,opacity:.72}));
+  world.add(stars);
+
+  // Skill markers sit slightly in front of the side sheets and turn with the camera.
+  const skills = {3:['</>', 'Java', 'SQL'],4:['+', 'BLS', 'Care'],5:['%', 'MBA', 'Sales'],
+    6:['Σ', 'Data', 'MSc'],7:['UX', 'UI', 'Aa']};
+  const badges = Array.from({length:3}, () => {
+    const image = document.createElement('canvas');
+    image.width=256; image.height=160;
+    const map=new T.CanvasTexture(image);
+    map.colorSpace=T.SRGBColorSpace;
+    const badge=mesh(world,new T.PlaneGeometry(.9,.56),new T.MeshBasicMaterial({map,transparent:true}));
+    badge.visible=false;
+    return badge;
+  });
+  function labelBadges() {
+    const labels=skills[current];
+    for (const [i,badge] of badges.entries()) {
+      badge.visible=!!labels;
+      if (!labels) continue;
+      const map=badge.material.map;
+      const ctx=map.image.getContext('2d');
+      ctx.clearRect(0,0,256,160);
+      const gradient=ctx.createLinearGradient(0,0,256,180);
+      gradient.addColorStop(0,colors[current]);
+      gradient.addColorStop(.9,'#11172d');
+      ctx.fillStyle=gradient;
+      ctx.beginPath(); ctx.roundRect(6,8,244,140,24); ctx.fill();
+      ctx.fillStyle='#030b23bb';
+      ctx.beginPath(); ctx.roundRect(9,11,236,126,20); ctx.fill();
+      ctx.fillStyle='white'; ctx.font='bold 64px Arial'; ctx.textAlign='center';
+      ctx.fillText(labels[i],127,96,207);
+      map.needsUpdate=true;
+    }
+  }
+  labelBadges();
+
+  let travel=0, mx=0, my=0, dx=0, dy=0, visible=true, last=0, direction=1;
+  let start=performance.now(), turn=-1000, flipped=true, target=current, frame;
+  const pointer = event => {
+    if (event.pointerType === 'touch') return;
+    mx = event.clientX/innerWidth-.5;
+    my = event.clientY/innerHeight-.5;
+  };
+  window.addEventListener('pointermove',pointer,{passive:true});
+  const watch = new IntersectionObserver(([entry])=>{
+    visible=entry.isIntersecting;
+    if (visible && !frame) frame=requestAnimationFrame(draw);
+  });
+  watch.observe(canvas);
+  const white = new T.Color(0xffffff);
+  function draw(now) {
+    frame=0;
+    if (!visible) return;
+    frame=requestAnimationFrame(draw);
+    if (compact && now-last<30) return;
+    const dt = Math.min(100,now-last);
+    last=now;
+    const t=(now-start)/1000;
+    const f=Math.min(1,Math.max(0,(now-turn)/785));
+    const ease=f*f*(3-2*f), pulse=Math.sin(ease*Math.PI);
+    if (!flipped && ease>=.5) {
+      current=target;
+      setPages(current);
+      labelBadges();
+      flipped=true;
+    }
+    const mix=1-Math.exp(-dt/118);
+    tint.lerp(theme[target],mix);
+    dx+=(mx-dx)*mix; dy+=(my-dy)*mix;
+    const scale=Math.max(1,.96/camera.aspect);
+    camera.position.set(dx*1.34+direction*.74*pulse+travel*3, -1.52+dy*.56+travel*2.3, (10.6+pulse*.64-2.2*travel)*scale);
+    camera.lookAt(0,-.36*travel,0);
+    const drift=Math.sin(t*1.15)*.046;
+    const angle=direction*Math.PI*(ease-(flipped?1:0));
+    front.rotation.set(-.045+dy*.1+travel*.32,angle-.18+dx*.23+travel*.89,.052+.015*Math.sin(t*.83)-pulse*.09*direction);
+    front.position.set(-Math.sin(ease*2*Math.PI)*.74*direction+travel*.46,-.32+drift+.23*pulse, .16-.54*pulse+.7*travel);
+    shadow.position.x=front.position.x;
+    shadow.material.opacity=.84-drift-pulse*.42;
+    for (const [i,sheet] of [left,right].entries()) {
+      const side=i?1:-1;
+      sheet.position.set(side*(1.81+pulse*.4),-.38-drift*side+.33*pulse,-1.35-pulse*.72);
+      sheet.rotation.set(.08,side*(-.46+pulse*.83),-side*(.19+drift));
+      sheet.scale.setScalar(.8);
+      sheet.material.color.copy(tint).lerp(white,.38);
+    }
+    const span=Math.min(3.22,camera.aspect*2.56);
+    for (const [i,badge] of badges.entries()) {
+      const side=i===0?-1:1;
+      badge.position.set(span*side*.85,[.63,1.21,-1.06][i]+.09*Math.sin(t+i),.57);
+      badge.rotation.set(.12,-side*.38,-side*.18+.14*Math.sin(t+i)+pulse);
+      badge.scale.setScalar(Math.min(.97,camera.aspect*.74)*(1-.55*pulse));
+    }
+    plane.visible=pencil.visible=!skills[current];
+    pencil.position.set(span,-.55+drift*2+.54*pulse,.78);
+    pencil.rotation.set(.12,.24*Math.sin(t*.63),-.44+drift-pulse*.69);
+    clip.position.set(-span*.96,-1.22-drift*2+.34*pulse,.4);
+    clip.rotation.set(.23,.25*Math.sin(t),-.6+pulse*1.7);
+    plane.position.set(-span*.9,1.18+drift*2+.5*pulse,.1);
+    plane.rotation.set(.43+.15*Math.sin(t),.23,.06+drift+.42*pulse);
+    plane.scale.setScalar(Math.min(1,camera.aspect*.77));
+    pencil.scale.setScalar(target%2===0?.93:.68);
+    clip.scale.setScalar(target%2===0?.97:1.41);
+    stars.rotation.z=.021*t+direction*.18*pulse;
+    stars.material.color.copy(tint);
+    line.color.copy(tint);
+    edge.color.copy(tint).lerp(white,.73);
+    floor.material.color.copy(tint);
+    bloom.material.color.copy(tint);
+    surface.color.copy(tint).multiplyScalar(.19);
+    rim.color.copy(tint);
+    glow.color.copy(tint);
+    glow.intensity=5+pulse*7;
+    rim.intensity=42+pulse*27;
+    renderer.render(world,camera);
+  }
+  draw(performance.now());
+  return {
+    choose(index,sign) {
+      if (target===index) return;
+      target=index;
+      direction=sign;
+      turn=performance.now();
+      flipped=false;
+      if (!visible) { setPages(index); current=index; labelBadges(); flipped=true; turn=-1000; }
+    },
+    scroll(value) { travel=value; },
+    stop() {
+      visible=false;
+      cancelAnimationFrame(frame);
+      watch.disconnect();
+      resize.disconnect();
+      window.removeEventListener('pointermove',pointer);
+      world.traverse(obj=>{ obj.material?.dispose(); obj.geometry?.dispose(); });
+      for (const map of [...maps,halo]) map.dispose();
+      for (const badge of badges) badge.material.map.dispose();
+      renderer.dispose();
+    }
+  };
+}

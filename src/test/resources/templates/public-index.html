@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Student Résumé Builder</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="local.css">
+  <link rel="stylesheet" href="stage/show.css">
+</head>
+<body class="home cinema">
+<div th:replace="~{gallery :: loader}"></div>
+<header>
+  <a class="brand" href="./"><span class="logomark" aria-hidden="true"></span>Student Résumé Builder</a>
+  <nav aria-label="Main">
+    <a href="#collection">Templates</a>
+    <a href="#guide">How it works</a>
+  </nav>
+  <div class="account"><a class="outline" href="https://github.com/hemanth-13-hub/Student-Resume-Builder">GitHub ↗</a></div>
+</header>
+<main>
+  <div class="hero">
+    <section class="intro">
+      <div class="kicker">From campus to career</div>
+      <h1>Your first résumé,<br><em>made simple.</em></h1>
+      <p>Choose a template and turn your coursework, projects and experience into a résumé for your next opportunity.</p>
+      <div class="actions">
+        <a class="action builder-link" href="builder.html">Build my résumé <span aria-hidden="true">→</span></a>
+        <button class="outline" data-dialog="checker">Check ATS score</button>
+      </div>
+      <small>Free to use. No sign-in. Your résumé stays in this tab.</small>
+    </section>
+    <section th:replace="~{gallery :: templates}"></section>
+  </div>
+  <section th:replace="~{gallery :: collection}"></section>
+  <section id="guide">
+    <h2>How it works</h2>
+    <ol>
+      <li><strong>Pick a template</strong><p>Use the arrows to compare eight layouts. You can change yours while editing.</p></li>
+      <li><strong>Add your details</strong><p>Choose a program and target role. Check the live preview as you write.</p></li>
+      <li><strong>Preview your résumé</strong><p>Review your details, then choose Save as PDF in the print window.</p></li>
+    </ol>
+  </section>
+</main>
+<section th:replace="~{gallery :: finale}"></section>
+<footer>
+  <span>Last Avengers · Aditya University</span>
+  <a href="https://github.com/hemanth-13-hub/Student-Resume-Builder">View on GitHub ↗</a>
+</footer>
+<dialog id="checker" aria-labelledby="checktitle">
+  <form method="dialog"><button class="outline" aria-label="Close">×</button></form>
+  <h2 id="checktitle">Check ATS score</h2>
+  <p>Quick text estimate only. Each check has equal weight. Your text stays in this tab.</p>
+  <label>Target role<input id="target" maxlength="100"></label>
+  <label>Paste your résumé text<textarea rows="7" id="resume-text" maxlength="40000"></textarea></label>
+  <button type="button" id="check" class="action">Check ATS score</button>
+  <div id="result" role="status"></div>
+</dialog>
+<script src="gallery.js"></script>
+<script type="module" src="stage/show.js"></script>
+</body>
+</html>

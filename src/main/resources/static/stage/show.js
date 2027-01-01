@@ -1,0 +1,190 @@
+// Shared by the server-rendered gallery and the account-free export.
+const $ = selector => document.querySelector(selector);
+const all = selector => [...document.querySelectorAll(selector)];
+const choices = all('.choices a');
+const cards = all('.deck button');
+const samples = all('.papers [data-sample]');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const base = $('.intro .builder-link').getAttribute('href').split('?')[0];
+const colors = ['#46ffc0','#ff80cf','#ffaf64','#50c8ff','#55f4ee','#ffd168','#ba97ff','#ff816a'];
+const descriptions = [
+  'Education first, with a serif name and green headings.',
+  'Clean type and blue section headings highlight your education and skills.',
+  'A centered headline and serif type introduce your education.',
+  'Lead with technical skills and project results.',
+  'Start with your education, certifications and clinical experience.',
+  'Put work experience and achievements first.',
+  'Show education, research projects and achievements together.',
+  'Lead with your projects, skills and achievements.'
+];
+let active = Math.max(0, choices.findIndex(link => link.search === location.search ||
+  (!location.search && link.getAttribute('aria-current') === 'true')));
+let scene;
+const title = $('.backtype');
+const sampleFor = key => samples.find(sample => sample.dataset.sample === key) || samples[0];
+const ring = i => (i + choices.length) % choices.length;
+const clamp = n => Math.min(1, Math.max(0,n));
+
+function select(index, direction, initial = false) {
+  const previous = active;
+  active = ring(index);
+  const choice = choices[active];
+  const name = choice.getAttribute('aria-label');
+  const key = choice.dataset.layout;
+  const next = sampleFor(key);
+  document.body.style.setProperty('--tone', colors[active]);
+  for (const sample of samples) sample.hidden = sample !== next;
+  next.className = 'sheet ' + key;
+  for (const item of choices) item.setAttribute('aria-current', String(item === choice));
+  for (const link of all('.builder-link')) link.href = base + choice.search;
+  if ($('.register-link')) $('.register-link').href = '/register' + choice.search;
+  $('#current').textContent = $('#chosen').textContent = name;
+  $('#description').textContent = descriptions[active];
+  title.replaceChildren();
+  for (const word of name.split(' ')) {
+    const line = document.createElement('span');
+    line.textContent = word;
+    title.append(line);
+  }
+  title.classList.toggle('one', !name.includes(' '));
+  title.classList.toggle('long', name.length > 9 && !name.includes(' '));
+  if (!initial && previous !== active && !reduced.matches) {
+    title.animate([
+      {opacity:0, translate:(direction*42)+'px 20px', filter:'blur(12px)', scale:'.86'},
+      {opacity:1, translate:'0 0', filter:'blur(0)', scale:'1'}
+    ], {duration:650,easing:'cubic-bezier(.16,.68,.29,1)'});
+  }
+  cards.forEach((button,i) => {
+    button.setAttribute('aria-pressed', String(i === active));
+    const relative = ring(i-active);
+    const offset = relative > 4 ? relative-8 : relative;
+    button.style.setProperty('--d', offset);
+    button.style.setProperty('--depth', Math.abs(offset));
+    button.style.zIndex = 8 - Math.abs(offset);
+  });
+  if (!initial) history.replaceState(null, '', choice.search + location.hash);
+  scene?.choose(active, direction);
+}
+
+function jump(i) {
+  select(i, ring(i-active) <= 4 ? 1 : -1);
+}
+function previous() { select(active-1, -1); }
+function next() { select(active+1, 1); }
+$('#previous').onclick = $('.back').onclick = previous;
+$('#next').onclick = $('.forward').onclick = next;
+for (const button of all('[data-dialog]')) {
+  button.onclick = () => document.getElementById(button.dataset.dialog).showModal();
+}
+choices.forEach((link, i) => {
+  link.onclick = event => { event.preventDefault(); jump(i); };
+  cards[i].onclick = () => jump(i);
+  const sheet = sampleFor(link.dataset.layout).cloneNode(true);
+  sheet.hidden = false;
+  sheet.removeAttribute('data-sample');
+  sheet.setAttribute('aria-hidden','true');
+  sheet.className = 'sheet ' + link.dataset.layout;
+  cards[i].querySelector('.mini').append(sheet);
+});
+select(active, 1, true);
+for (const area of [$('#templates'),$('.collection-scene')]) {
+  let start;
+  area.addEventListener('pointerdown', event => {
+    if (event.isPrimary) start = [event.clientX, event.clientY];
+  });
+  area.addEventListener('pointercancel', () => { start = null; });
+  area.addEventListener('pointerup', event => {
+    if (!start) return;
+    const dx = event.clientX-start[0], dy = event.clientY-start[1];
+    start = null;
+    if (Math.abs(dx) < 44 || Math.abs(dy) >= Math.abs(dx)) return;
+    if (dx > 0) previous(); else next();
+    const cancel = click => { click.stopImmediatePropagation(); click.preventDefault(); };
+    area.addEventListener('click',cancel,{capture:true,once:true});
+    setTimeout(()=>area.removeEventListener('click',cancel,true),350);
+  });
+}
+for (const area of [$('#templates'), $('#collection')]) {
+  area.addEventListener('keydown', event => {
+    if (event.key === 'ArrowLeft') previous();
+    if (event.key === 'ArrowRight') next();
+  });
+}
+
+// The page uses native scrolling. Each pose is a function of position, in both directions.
+const intro = $('.intro'), hero = $('.hero'), collection = $('#collection'), guide = $('#guide');
+const plane = $('.flight').cloneNode(true);
+$('.finale').append(plane);
+for (const [i,step] of all('#guide li').entries()) {
+  const art = document.createElement('div');
+  art.className = 'illustration';
+  art.setAttribute('aria-hidden','true');
+  art.append(document.createElement('i'), document.createElement('i'), document.createElement('i'));
+  if (i === 1) {
+    const pencil = $('.pencil').cloneNode(true);
+    pencil.querySelector('linearGradient').id = 'ferrule2';
+    pencil.querySelectorAll('[fill="url(#ferrule)"]').forEach(s => s.setAttribute('fill','url(#ferrule2)'));
+    art.append(pencil);
+  }
+  step.prepend(art);
+}
+let waiting = false;
+function scrollPose() {
+  waiting = false;
+  const progress = element => clamp(1-element.getBoundingClientRect().top / innerHeight);
+  const travel = reduced.matches ? 0 : clamp(-hero.getBoundingClientRect().top / hero.offsetHeight);
+  const reveal = reduced.matches ? 1 : progress(collection);
+  const how = reduced.matches ? 1 : progress(guide);
+  const rise = reduced.matches ? 1 : progress($('.finale'));
+  intro.style.translate = '0 ' + (innerWidth>760 ? travel*72 : 0) + 'px';
+  title.style.translate = '0 ' + travel*95 + 'px';
+  collection.style.setProperty('--reveal', reveal);
+  $('.ribbon textPath').setAttribute('startOffset', -reveal*27 + '%');
+  guide.style.setProperty('--steps',how);
+  $('.finale').style.setProperty('--rise',rise);
+  scene?.scroll(travel);
+}
+window.addEventListener('scroll', () => {
+  if (!waiting) requestAnimationFrame(scrollPose);
+  waiting = true;
+},{passive:true});
+window.addEventListener('resize',scrollPose);
+scrollPose();
+
+const loader = $('#loader');
+function progress(value) {
+  loader.querySelector('circle').style.strokeDashoffset = 100-value;
+  loader.querySelector('strong').textContent = value + '%';
+}
+function fallback() {
+  loader.hidden = true;
+  document.body.classList.remove('ready');
+  scene?.stop();
+}
+async function start() {
+  if (reduced.matches || !window.WebGL2RenderingContext) return;
+  loader.hidden = false;
+  progress(0);
+  const timeout = setTimeout(() => { loader.hidden = true; }, 3500);
+  try {
+    const module = await import('./scene.js');
+    progress(25);
+    await document.fonts.ready;
+    progress(35);
+    scene = await module.createScene($('#scene'), cards, colors, () => active, progress);
+    if (reduced.matches) return fallback();
+    document.body.classList.add('ready');
+    scrollPose();
+    progress(100);
+    loader.animate([{opacity:1},{opacity:0, transform:'scale(1.2)'}],{duration:330})
+      .finished.then(() => { loader.hidden = true; });
+  } catch (error) {
+    fallback();
+    console.info('Using accessible HTML preview.', error.message);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+$('#scene').addEventListener('webglcontextlost',fallback);
+reduced.addEventListener('change', () => { if (reduced.matches) fallback(); scrollPose(); });
+start();
