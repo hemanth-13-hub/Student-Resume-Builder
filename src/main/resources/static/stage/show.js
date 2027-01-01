@@ -1,4 +1,6 @@
 // Shared by the server-rendered gallery and the account-free export.
+import { createHeadline } from './headline.js';
+
 const $ = selector => document.querySelector(selector);
 const all = selector => [...document.querySelectorAll(selector)];
 const samples = all('.papers [data-sample]');
@@ -41,6 +43,8 @@ const clamp = n => Math.min(1, Math.max(0,n));
 
 // The preview, gallery and countdown restart together after a manual pick.
 const rotationMs = 5000;
+const turnMs = 1250;
+const headline = createHeadline($('.intro h1'), turnMs);
 const controls = all('.autoplay');
 let paused = reduced.matches;
 let timer;
@@ -95,7 +99,8 @@ function select(index, direction, source = 'manual') {
   }
   title.classList.toggle('one', !name.includes(' '));
   title.classList.toggle('long', name.length > 9 && !name.includes(' '));
-  if (source !== 'initial' && previous !== active && !reduced.matches) {
+  const animate = source !== 'initial' && previous !== active && !reduced.matches;
+  if (animate) {
     title.animate([
       {opacity:0, translate:(direction*42)+'px 20px', filter:'blur(12px)', scale:'.86'},
       {opacity:1, translate:'0 0', filter:'blur(0)', scale:'1'}
@@ -109,7 +114,8 @@ function select(index, direction, source = 'manual') {
     button.style.setProperty('--depth', Math.abs(offset));
   });
   if (source === 'manual') history.replaceState(null, '', choice.search + location.hash);
-  scene?.choose(active, direction);
+  const start = scene?.choose(active, direction) ?? performance.now();
+  headline.change(key, theme.tone, direction, animate, start);
   if (source !== 'initial') scheduleRotation();
 }
 
@@ -198,7 +204,7 @@ window.addEventListener('scroll', () => {
   if (!waiting) requestAnimationFrame(scrollPose);
   waiting = true;
 },{passive:true});
-window.addEventListener('resize',scrollPose);
+window.addEventListener('resize', () => { headline.finish(); scrollPose(); });
 scrollPose();
 
 const loader = $('#loader');
@@ -221,7 +227,7 @@ async function start() {
     progress(25);
     await document.fonts.ready;
     progress(35);
-    scene = await module.createScene($('#scene'), cards, themes, () => active, progress);
+    scene = await module.createScene($('#scene'), cards, themes, () => active, progress, turnMs);
     if (reduced.matches) return fallback();
     document.body.classList.add('ready');
     scrollPose();
@@ -237,7 +243,7 @@ async function start() {
 }
 $('#scene').addEventListener('webglcontextlost',fallback);
 reduced.addEventListener('change', () => {
-  if (reduced.matches) { paused = true; fallback(); }
+  if (reduced.matches) { paused = true; headline.finish(); fallback(); }
   scrollPose();
   scheduleRotation();
 });

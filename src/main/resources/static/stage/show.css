@@ -68,7 +68,10 @@
   min-height: calc(100svh - 78px);
 }
 .cinema .intro { z-index: 2; padding: 0 0 8%; position: relative; }
-.cinema .intro h1 { color: #fff; font: 400 clamp(3rem,6.75vw,7.4rem)/.99 Georgia,serif; letter-spacing: -.056em; max-width: 7em; }
+.cinema .intro h1 { position:relative; color: #fff; font: 400 clamp(3rem,6.75vw,7.4rem)/.99 Georgia,serif; letter-spacing: -.056em; max-width: 7em; }
+.headline-words { display:block; white-space:nowrap; }
+.headline-words > span:first-child { display:block; }
+.headline-dust { position:absolute; pointer-events:none; }
 .cinema .intro em { color: var(--tone); text-shadow: 0 0 36px color-mix(in srgb,var(--tone) 24%,transparent); }
 .cinema .intro em::after,.cinema .intro .outline::before,.cinema #templates::before { display: none; }
 .cinema .intro p { margin: 1.8rem 0; color: color-mix(in srgb,var(--mist) 55%,#ddd); font-size: clamp(1rem,1.34vw,1.27rem); max-width: 24em; }
@@ -299,7 +302,7 @@
   mask-image: linear-gradient(transparent, black 13% 84%, transparent);
 }
 .cinema[data-theme="Midnight Emerald"] .hero::before { opacity: 1; }
-.cinema[data-theme="Midnight Emerald"] .kicker { color: var(--mist); }
+.cinema[data-theme="Midnight Emerald"] .kicker { color: var(--mist); display:flex; align-items:center; white-space:nowrap; }
 .cinema[data-theme="Midnight Emerald"] .kicker::before { background: linear-gradient(90deg, transparent, var(--tone)); }
 .cinema[data-theme="Midnight Emerald"] .kicker::after {
   content: "";
@@ -347,8 +350,8 @@
   box-shadow: 0 0 12px var(--tone);
 }
 @media (min-width:1051px) and (min-aspect-ratio: 19/10) {
-  .cinema[data-theme="Midnight Emerald"] .intro { padding-block: 1.25rem; }
-  .cinema[data-theme="Midnight Emerald"] .intro p { margin-block: 1.35rem; }
+  .cinema .intro { padding-block: 1.25rem; }
+  .cinema .intro p { margin-block: 1.35rem; }
 }
 
 @media(max-width:1050px) {
@@ -362,6 +365,8 @@
   .cinema .picker { gap:.6rem; }
 }
 @media(max-width:760px) {
+  .cinema .kicker { justify-content:center; }
+  .headline-words > span:first-child { display:inline; }
   .cinema .hero::before { --spot:50% 70%; --floor:50% 88%; --light-height:13%; }
   .cinema header { padding:1rem 4%; gap:.8rem; min-height:auto; }
   .cinema header .brand { font-size:1rem; width:auto; }

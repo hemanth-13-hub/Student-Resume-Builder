@@ -70,7 +70,6 @@ function glowMap() {
   return new T.CanvasTexture(image);
 }
 
-const turnMs = 1250;
 const paperDepth = (x,y) => .072*x*x + .03*y*x + .052*Math.cos(y*1.45+x);
 
 // Each cell of the cutout mask releases one fleck from that exact spot on the
@@ -167,7 +166,7 @@ function paperParticles(front, canvas, tint, compact) {
   };
 }
 
-export async function createScene(canvas, cards, themes, active, progress) {
+export async function createScene(canvas, cards, themes, active, progress, turnMs) {
   const compact = matchMedia('(max-width: 760px), (pointer: coarse)').matches;
   const context = canvas.getContext('webgl2',{alpha:true, antialias:!compact, powerPreference:'low-power'});
   if (!context) throw new Error('WebGL is unavailable');
@@ -457,6 +456,7 @@ export async function createScene(canvas, cards, themes, active, progress) {
       }
       flipped=false;
       if (!visible) { setPages(index); current=index; labelBadges(); flipped=true; turn=-turnMs; }
+      else return turn;
     },
     scroll(value) { travel=value; clearHover(); },
     stop() {
