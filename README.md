@@ -1,6 +1,10 @@
 # Student Résumé Builder
 
-[Open the free browser edition](https://hemanth-13-hub.github.io/Student-Resume-Builder/) to try the eight templates, check a résumé or print it. Choose **Save as PDF** in your browser. Save before leaving the page. This edition keeps the form in the tab and has no accounts, server uploads or saved drafts.
+[Open the free browser edition](https://hemanth-13-hub.github.io/Student-Resume-Builder/) to try the eight templates, check a résumé or print it. Choose **Save as PDF** in your browser for a finished résumé. Drafts stay in the tab until you download a copy. The free edition has no accounts or server storage.
+
+### Continue editing a draft
+
+Use **Save draft** in the public builder to download a JSON file, even with incomplete fields. Keep this file private because it contains your personal details in plain text. Choose **Open draft** to restore the template, details and entries on another visit. The builder asks before replacing a filled form. Use **Move up** or **Move down** to reorder multiple projects, schools, positions or certificates. The preview and PDF follow the same order. Save a new draft after making changes. The checker’s separate review copy stays out of this file.
 
 A Java web project by Last Avengers at Aditya University. Students can compare eight layouts, build a résumé with a live preview and download a PDF or editable Word document. PostgreSQL adds accounts, saved drafts, project import, private score checks and an opt-in gallery.
 

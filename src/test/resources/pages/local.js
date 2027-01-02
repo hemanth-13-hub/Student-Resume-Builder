@@ -114,4 +114,4 @@ form.addEventListener('submit', event => {
 });
 layout.addEventListener('change', () => history.replaceState(null, '', '?layout=' + layout.value));
 schedulePreview();
-for (const button of document.querySelectorAll('button[disabled]')) button.disabled = false;
+for (const button of document.querySelectorAll('.full-preview, button[form="details"]')) button.disabled = false;

@@ -62,7 +62,7 @@ class PublicSiteExportTest {
                 + new ObjectMapper().writeValueAsString(guides) + ";\n");
         copy("src/main/resources/static", "style.css", "programs.js", "entries.js");
         copy("src/test/resources/pages", "gallery.js", "local.js", "local.css", "checker.css",
-                "rubric.js", "reader.js", "word-worker.js");
+                "rubric.js", "reader.js", "word-worker.js", "drafts.js");
         Files.createDirectories(output.resolve("readers"));
         copy("src/test/resources/pages", "readers/pdf.min.js", "readers/pdf.worker.min.js",
                 "readers/pdf-LICENSE.txt", "readers/fflate.js", "readers/fflate-LICENSE.txt");
@@ -89,6 +89,11 @@ class PublicSiteExportTest {
         assertTrue(html.contains("worker-src 'self'"));
         assertTrue(html.contains("id=\"resume-file\""));
         assertTrue(html.contains("id=\"revision\""));
+        if (page.equals("builder")) {
+            assertTrue(html.contains("id=\"save-draft\""));
+            assertTrue(html.contains("id=\"open-draft\""));
+            assertTrue(html.contains("src=\"drafts.js\""));
+        }
         Files.writeString(output.resolve(page + ".html"), html);
     }
 

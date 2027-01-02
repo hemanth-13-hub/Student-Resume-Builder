@@ -21,7 +21,22 @@
       <h1>Your details</h1>
       <a class="mobile-jump" href="#live">Live preview ↓</a>
     </div>
-    <p class="hint">Your details stay in this tab. Save a PDF before you refresh or leave.</p>
+    <p class="hint">Your details stay in this tab. Download a draft to continue later.</p>
+    <div class="draft-tools" id="device-drafts">
+      <button type="button" class="outline" id="save-draft" disabled>
+        <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true">
+          <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>
+        </svg>Save draft
+      </button>
+      <button type="button" class="outline" id="open-draft" disabled>
+        <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true">
+          <path d="M3 18V5h6l2 2h9v4M3 19l3-8h16l-3 8Z"/>
+        </svg>Open draft
+      </button>
+      <input id="draft-file" type="file" hidden accept=".json,application/json" aria-label="Choose your saved draft">
+      <small>Drafts are editable JSON files with your personal details. Keep them private. Use PDF for applications.</small>
+      <small id="draft-message" role="status"></small>
+    </div>
     <noscript>Enable JavaScript to preview and print your résumé.</noscript>
     <label>Template
       <select id="layout">
@@ -44,11 +59,21 @@
     <div id="paper"></div>
   </aside>
 </main>
+<dialog id="replace-draft" aria-labelledby="replace-title">
+  <h2 id="replace-title">Open this draft?</h2>
+  <p id="draft-summary"></p>
+  <p>This replaces the details currently in the builder. Save a copy first if you want to keep them.</p>
+  <div class="editor-actions">
+    <button type="button" class="outline" id="cancel-open" autofocus>Cancel</button>
+    <button type="button" class="action" id="confirm-open">Replace details</button>
+  </div>
+</dialog>
 <dialog th:replace="~{public-checker :: checker}"></dialog>
 <script type="module" src="gallery.js"></script>
 <script src="catalog.js"></script>
 <script src="programs.js"></script>
 <script src="local.js"></script>
 <script src="entries.js"></script>
+<script src="drafts.js"></script>
 </body>
 </html>
