@@ -11,6 +11,9 @@
     return {group,key:inputs[0].name.split('[')[0],names:inputs.map(input=>input.name.split('.')[1])};
   });
   let pending;
+  const library=byId('device-library'), fileList=byId('draft-files'), choose=byId('choose-drafts');
+  const search=byId('library-search'), list=byId('library-list'), status=byId('library-status');
+  const collection=new Map();
 
   function notify(text,error=false) {
     message.textContent=text;
@@ -116,32 +119,104 @@
     notify('Download requested. Use Open draft to resume from your JSON file.');
   };
 
+  async function readDraft(file) {
+    if (!/\.json$/i.test(file.name) || !file.size || file.size>maxBytes) {
+      throw Error('Choose a JSON draft from this builder, up to 1 MB.');
+    }
+    try {
+      const data=JSON.parse(await file.text());
+      if (valid(data)) return data;
+    } catch { /* Only show a generic message, never the file contents. */ }
+    throw Error('Cannot open this draft. Choose a file saved by this builder. Your details are unchanged.');
+  }
+
+  function openDraft(data,name) {
+    const current=snapshot();
+    if (Object.values(current.details).some(Boolean) ||
+      Object.values(current.rows).some(rows=>rows.length>1 || rows.some(row=>Object.values(row).some(Boolean)))) {
+      pending=data;
+      byId('draft-summary').textContent=name+' · '+(data.details.name.trim() || 'Unnamed draft');
+      confirm.showModal();
+    } else apply(data);
+  }
   open.onclick=()=>picker.click();
   picker.onchange=async()=>{
     const file=picker.files[0];
     picker.value='';
     if (!file) return;
-    if (!/\.json$/i.test(file.name) || !file.size || file.size>maxBytes) {
-      return notify('Choose a JSON draft from this builder, up to 1 MB.',true);
-    }
     open.disabled=true;
-    let data;
     try {
-      data=JSON.parse(await file.text());
-      if (!valid(data)) throw Error();
-    } catch {
-      return notify('Cannot open this draft. Choose a file saved by this builder. Your details are unchanged.',true);
+      openDraft(await readDraft(file),file.name);
+    } catch (e) {
+      notify(e.message,true);
     } finally {
       open.disabled=false;
     }
-    const current=snapshot();
-    if (Object.values(current.details).some(Boolean) ||
-      Object.values(current.rows).some(rows=>rows.length>1 || rows.some(row=>Object.values(row).some(Boolean)))) {
-      pending=data;
-      byId('draft-summary').textContent=file.name+' · '+(data.details.name.trim() || 'Unnamed draft');
-      confirm.showModal();
-    } else apply(data);
   };
+
+  // Files are a temporary working set. Do not store copies on a shared device.
+  function renderList() {
+    list.replaceChildren();
+    search.hidden=byId('library-clear').hidden=!collection.size;
+    const term=search.value.trim().toLowerCase();
+    for (const {file,data} of [...collection.values()].sort((a,b)=>b.file.lastModified-a.file.lastModified)) {
+      const template=[...layout.options].find(o=>o.value===data.layout).textContent;
+      const {role,name}=data.details;
+      if (![role,name,template,file.name].some(s=>s.toLowerCase().includes(term))) continue;
+      const row=element(list,'li');
+      const meta=element(row,'div');
+      element(meta,'strong',role.trim() || 'Untitled résumé');
+      element(meta,'small',[name.trim(),template].filter(Boolean).join(' · '));
+      element(meta,'small',file.name+' · '+new Date(file.lastModified).toLocaleDateString());
+      const edit=element(row,'button','Open','outline');
+      edit.type='button';
+      edit.setAttribute('aria-label','Open '+file.name);
+      edit.onclick=()=>{
+        library.close();
+        openDraft(data,file.name);
+      };
+    }
+    status.textContent=collection.size ? (list.children.length
+      ? 'Showing '+list.children.length+' of '+collection.size+'. Clearing the list keeps your downloaded files.'
+      : 'No drafts match this search.') : 'Start in the builder and use Save draft to create your first file.';
+  }
+  byId('my-resumes').onclick=()=>library.showModal();
+  byId('library-close').onclick=()=>library.close();
+  function clearLibrary() {
+    collection.clear();
+    search.value='';
+    renderList();
+  }
+  byId('library-clear').onclick=clearLibrary;
+  window.addEventListener('pagehide',clearLibrary);
+  search.oninput=renderList;
+  choose.onclick=()=>fileList.click();
+  fileList.onchange=async()=>{
+    const files=[...fileList.files];
+    fileList.value='';
+    if (!files.length) return;
+    if (files.length>20) {
+      status.textContent='Choose up to 20 drafts at a time.';
+      return;
+    }
+    choose.disabled=byId('library-clear').disabled=true;
+    let skipped=0;
+    for (const file of files) {
+      const key=[file.name,file.size,file.lastModified].join('/');
+      if (collection.size>=20 && !collection.has(key)) { skipped++; continue; }
+      try {
+        collection.set(key,{file,data:await readDraft(file)});
+      } catch { skipped++; }
+    }
+    choose.disabled=byId('library-clear').disabled=false;
+    search.value='';
+    renderList();
+    if (skipped) status.textContent+=' Skipped '+skipped+'. Use up to 20 builder JSON drafts under 1 MB each.';
+  };
+  if (location.hash==='#my-resumes') {
+    history.replaceState(null,'',location.pathname+location.search);
+    library.showModal();
+  }
   byId('cancel-open').onclick=()=>confirm.close();
   byId('confirm-open').onclick=()=>{
     apply(pending);

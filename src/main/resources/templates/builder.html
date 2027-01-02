@@ -31,6 +31,7 @@
       </label>
       <button class="outline" type="submit" formaction="/drafts" formnovalidate
               th:text="${info.draftId == null ? 'Save draft' : 'Save changes'}"></button>
+      <small th:if="${copied}" role="status">Editing a separate copy. The original draft is unchanged.</small>
       <small id="save-status" role="status"
              th:text="${saved == true ? 'Draft saved.' : 'Save anytime, even if your résumé is incomplete.'}"></small>
     </div>

@@ -44,7 +44,13 @@ class DraftController {
     @GetMapping
     String list(Principal student, Model model) {
         model.addAttribute("accountsEnabled", true);
-        long owner = ownerId(student);
+        var account = users.findByEmailIgnoreCase(student.getName())
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN));
+        long owner = account.getId();
+        model.addAttribute("email", account.getEmail());
+        model.addAttribute("verified", account.verified());
+        model.addAttribute("githubLogin", jdbc.queryForList(
+            "SELECT login FROM github_links WHERE owner_id=?", String.class, owner).stream().findFirst().orElse(null));
         model.addAttribute("drafts", drafts.list(owner));
         model.addAttribute("history", jdbc.query("""
                 SELECT id,target_role,score,job_match,checked_at FROM score_history
@@ -52,6 +58,14 @@ class DraftController {
                 """, (r,i) -> new PastScore(r.getLong(1), r.getString(2), r.getInt(3),
                     r.getObject(4,Integer.class), r.getTimestamp(5).toInstant()), owner));
         return "drafts";
+    }
+
+    @PostMapping("/{id}/copy")
+    String copy(@PathVariable long id, Principal student, RedirectAttributes redirect) {
+        long copy = drafts.copy(ownerId(student), id)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        redirect.addFlashAttribute("copied", true);
+        return "redirect:/drafts/" + copy;
     }
 
     @PostMapping("/scores/{id}/delete")

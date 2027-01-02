@@ -60,4 +60,14 @@ class DraftRepository {
     boolean delete(long ownerId, long id) {
         return jdbc.update("DELETE FROM resume_drafts WHERE owner_id = ? AND id = ?", ownerId, id) == 1;
     }
+
+    // Copy the owner's draft in one statement. Scores and gallery consent stay separate.
+    Optional<Long> copy(long ownerId, long id) {
+        return jdbc.queryForList("""
+                INSERT INTO resume_drafts (owner_id, title, layout, content)
+                SELECT owner_id, left('Copy of ' || title, 100), layout, content
+                FROM resume_drafts WHERE owner_id = ? AND id = ?
+                RETURNING id
+                """, Long.class, ownerId, id).stream().findFirst();
+    }
 }

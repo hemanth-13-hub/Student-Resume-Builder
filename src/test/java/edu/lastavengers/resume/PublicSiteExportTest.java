@@ -90,9 +90,13 @@ class PublicSiteExportTest {
         assertTrue(html.contains("id=\"resume-file\""));
         assertTrue(html.contains("id=\"revision\""));
         if (page.equals("builder")) {
+            assertTrue(html.contains("id=\"device-library\""));
+            assertTrue(html.contains("id=\"draft-files\""));
             assertTrue(html.contains("id=\"save-draft\""));
             assertTrue(html.contains("id=\"open-draft\""));
             assertTrue(html.contains("src=\"drafts.js\""));
+        } else {
+            assertTrue(html.contains("href=\"builder.html#my-resumes\""));
         }
         Files.writeString(output.resolve(page + ".html"), html);
     }

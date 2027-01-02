@@ -13,6 +13,7 @@
 <main class="auth">
   <h1>Log in</h1>
   <p th:if="${registered}" role="status">Your account is ready. Log in to continue.</p>
+  <p th:if="${passwordChanged}" role="status">Password changed. Log in again with your new password.</p>
   <p th:unless="${accountsEnabled}">For the demo, use <strong>student</strong> and the password printed in the terminal when the app started.</p>
   <p th:if="${param.error}" class="error" role="alert">Login failed. Check your details and try again.</p>
   <form method="post" th:action="@{/login}">

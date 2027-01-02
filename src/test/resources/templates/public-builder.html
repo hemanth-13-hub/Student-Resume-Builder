@@ -13,7 +13,10 @@
 <body class="workspace">
 <header>
   <a class="brand" href="./"><span class="logomark" aria-hidden="true"></span>Student Résumé Builder</a>
-  <div class="account"><a href="./">Templates</a></div>
+  <div class="account">
+    <button type="button" class="outline" id="my-resumes">My résumés</button>
+    <a href="./">Templates</a>
+  </div>
 </header>
 <main class="editor">
   <form id="details" method="post" autocomplete="off" th:object="${draft}">
@@ -59,6 +62,24 @@
     <div id="paper"></div>
   </aside>
 </main>
+<dialog id="device-library" aria-labelledby="library-title">
+  <div class="library-heading">
+    <div>
+      <span class="eyebrow">On this device</span>
+      <h2 id="library-title">My résumés</h2>
+    </div>
+    <button class="outline" type="button" id="library-close" aria-label="Close my résumés">×</button>
+  </div>
+  <p>Choose saved JSON drafts to compare or edit. Only the files you select appear here. This list clears when you reload or leave.</p>
+  <div class="library-controls">
+    <button class="action" type="button" id="choose-drafts">Choose drafts</button>
+    <input type="file" id="draft-files" accept=".json,application/json" multiple hidden aria-label="Choose saved draft files">
+    <input id="library-search" type="search" placeholder="Search drafts" aria-label="Search by name, role, file or template" autocomplete="off" hidden>
+  </div>
+  <p id="library-status" role="status">Start in the builder and use Save draft to create your first file.</p>
+  <ul id="library-list"></ul>
+  <button class="outline" id="library-clear" type="button" hidden>Clear list</button>
+</dialog>
 <dialog id="replace-draft" aria-labelledby="replace-title">
   <h2 id="replace-title">Open this draft?</h2>
   <p id="draft-summary"></p>

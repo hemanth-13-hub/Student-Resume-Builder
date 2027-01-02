@@ -4,6 +4,8 @@
 
 ### Continue editing a draft
 
+In [My résumés](https://hemanth-13-hub.github.io/Student-Resume-Builder/builder.html#my-resumes), select up to 20 draft files from your device. Search by role, student, file name or template and choose **Open**. The browser keeps the list in memory for this visit. Clearing the list leaves your downloaded files and the current form intact.
+
 Use **Save draft** in the public builder to download a JSON file, even with incomplete fields. Keep this file private because it contains your personal details in plain text. Choose **Open draft** to restore the template, details and entries on another visit. The builder asks before replacing a filled form. Use **Move up** or **Move down** to reorder multiple projects, schools, positions or certificates. The preview and PDF follow the same order. Save a new draft after making changes. The checker’s separate review copy stays out of this file.
 
 A Java web project by Last Avengers at Aditya University. Students can compare eight layouts, build a résumé with a live preview and download a PDF or editable Word document. PostgreSQL adds accounts, saved drafts, project import, private score checks and an opt-in gallery.
@@ -91,6 +93,10 @@ try { .\mvnw.cmd spring-boot:run } finally {
 Spring Boot uses the JDBC driver to open a connection. The `DatabaseCheck` class asks PostgreSQL for its database name with `SELECT current_database()`. Look for `Connected to PostgreSQL database student_resume_builder` in the startup output.
 
 ## Save and manage résumés
+
+After signing in to the Java app, use **My résumés** on the homepage to open your student dashboard. Search by title or template and choose **Make a copy** when applying for another role. The copy has its own title and draft ID. It carries over résumé fields and layout only. Saved scores and gallery permissions remain separate.
+
+**My account** displays your email and verification status. **Sign out other sessions** keeps your current session open. **Change password** checks the current password, clears outstanding recovery codes and requires a fresh login on all devices. Other sessions expire on their next request to this server. The account dashboard requires the PostgreSQL profile.
 
 1. Choose a template, sign in and enter any details you have. Give the draft a title such as **Summer internship**. This title only appears in the editor and your draft list.
 2. Select **Save draft** even if the résumé is incomplete. A blank title defaults to your target role or **Untitled résumé**. Wait for **Draft saved** before leaving. Saving is manual.

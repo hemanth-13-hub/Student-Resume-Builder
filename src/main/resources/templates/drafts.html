@@ -5,62 +5,111 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>My résumés · Student Résumé Builder</title>
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/dashboard.css">
 </head>
 <body class="workspace">
 <header th:replace="~{builder :: studentHeader}"></header>
-<main class="single library">
-  <div class="editor-heading">
-    <h1>My résumés</h1>
-    <a class="action" href="/#templates">+ New résumé</a>
+<main class="dashboard">
+  <div class="dash-hero">
+    <div>
+      <span class="eyebrow">Student dashboard</span>
+      <h1>My résumés</h1>
+      <p th:if="${drafts.isEmpty()}">Choose a template to start your first résumé.</p>
+      <p th:unless="${drafts.isEmpty()}">Continue writing or make a copy for another role.</p>
+    </div>
+    <div class="dash-actions">
+      <a class="action" href="/#templates">+ New résumé</a>
+      <a class="outline" href="/score">Check ATS score</a>
+    </div>
   </div>
-  <p><a href="/score">Check ATS score</a> · <a href="#history">Score history</a> · <a href="/permissions">Manage gallery permissions</a></p>
-  <p role="status" th:if="${deleted}">Draft deleted.</p>
-  <p class="hint" th:if="${drafts.isEmpty()}">No drafts yet. Choose a template, enter your details and select Save draft.</p>
-  <ul class="draft-list" th:unless="${drafts.isEmpty()}">
-    <li th:each="item : ${drafts}">
-      <div class="draft-row">
-        <div>
-          <h2 th:text="${item.title}"></h2>
-          <small><span th:text="${item.layout.title}"></span> · Updated
-            <time th:datetime="${item.updatedAt}" th:text="${item.updatedAt}"></time>
-          </small>
+  <div class="dash-columns">
+    <div class="dash-main">
+      <section class="dash-panel" id="saved">
+        <div class="dash-row">
+          <h2>Drafts <span class="dash-count" th:text="${drafts.size()}"></span></h2>
+          <input th:unless="${drafts.isEmpty()}" type="search" id="draft-search" placeholder="Search title or template" aria-label="Search title or template" autocomplete="off" hidden>
         </div>
-        <a class="outline" th:href="@{/drafts/{id}(id=${item.id})}" th:aria-label="|Edit ${item.title}|">Edit</a>
-      </div>
-      <details>
-        <summary>Delete draft</summary>
-        <form method="post" th:action="@{/drafts/{id}/delete(id=${item.id})}">
-          <p>Delete “<span th:text="${item.title}"></span>”? This cannot be undone.</p>
-          <button class="outline">Yes, delete permanently</button>
-        </form>
-      </details>
-    </li>
-  </ul>
-  <section id="history">
-    <h2>Score history</h2>
-    <p class="hint" th:if="${history.isEmpty()}">Select Save on the ATS form to keep a result here.</p>
-    <th:block th:unless="${history.isEmpty()}">
-      <p class="hint">Your latest 20 saved checks. Compare results using the same role and posting.</p>
-      <ul class="draft-list">
-        <li class="draft-row" th:each="item : ${history}">
-          <div><strong th:text="${item.role}"></strong><br>
-            <span th:text="|ATS ${item.score}/100|"></span>
-            <span th:if="${item.jobMatch != null}" th:text="| · Skill coverage ${item.jobMatch}%|"></span><br>
-            <time th:datetime="${item.checkedAt}" th:text="${item.checkedAt}"></time>
-          </div>
-          <form method="post" th:action="@{/drafts/scores/{id}/delete(id=${item.id})}"><button class="outline">Remove</button></form>
-        </li>
-      </ul>
-      <details><summary>Clear all saved scores</summary>
-        <form method="post" th:action="@{/drafts/scores/clear}"><button class="outline">Delete entire score history</button></form>
-      </details>
-    </th:block>
-  </section>
+        <p role="status" th:if="${deleted}">Draft deleted.</p>
+        <p class="hint" th:if="${drafts.isEmpty()}">No drafts yet. Choose a template, enter your details and select Save draft.</p>
+        <p class="hint" id="no-match" hidden role="status">No matching drafts. Try another title or template.</p>
+        <ul class="draft-list" th:unless="${drafts.isEmpty()}">
+          <li th:each="item : ${drafts}">
+            <div class="dash-row">
+              <div class="draft-meta">
+                <span th:text="${item.layout.title}"></span>
+                <h3 th:text="${item.title}"></h3>
+                <small>Updated <time th:datetime="${item.updatedAt}" th:text="${item.updatedAt}"></time></small>
+              </div>
+              <div class="dash-actions">
+                <a class="outline" th:href="@{/drafts/{id}(id=${item.id})}" th:aria-label="|Edit ${item.title}|">Edit</a>
+                <form method="post" th:action="@{/drafts/{id}/copy(id=${item.id})}">
+                  <button class="outline" th:aria-label="|Make a copy of ${item.title}|">Make a copy</button>
+                </form>
+              </div>
+            </div>
+            <details>
+              <summary>Delete draft</summary>
+              <form method="post" th:action="@{/drafts/{id}/delete(id=${item.id})}">
+                <p>Delete “<span th:text="${item.title}"></span>”? This cannot be undone.</p>
+                <button class="outline">Yes, delete permanently</button>
+              </form>
+            </details>
+          </li>
+        </ul>
+      </section>
+      <section id="history" class="dash-panel">
+        <h2>Score history</h2>
+        <p class="hint" th:if="${history.isEmpty()}">Select Save on the ATS form to keep a result here.</p>
+        <th:block th:unless="${history.isEmpty()}">
+          <p class="hint">Your latest 20 saved checks. Compare results using the same role and posting.</p>
+          <ul class="draft-list">
+            <li class="draft-row" th:each="item : ${history}">
+              <div><strong th:text="${item.role}"></strong><br>
+                <span th:text="|ATS ${item.score}/100|"></span>
+                <span th:if="${item.jobMatch != null}" th:text="| · Skill coverage ${item.jobMatch}%|"></span><br>
+                <time th:datetime="${item.checkedAt}" th:text="${item.checkedAt}"></time>
+              </div>
+              <form method="post" th:action="@{/drafts/scores/{id}/delete(id=${item.id})}"><button class="outline">Remove</button></form>
+            </li>
+          </ul>
+          <details><summary>Clear all saved scores</summary>
+            <form method="post" th:action="@{/drafts/scores/clear}"><button class="outline">Delete entire score history</button></form>
+          </details>
+        </th:block>
+      </section>
+
+    </div>
+    <aside>
+      <section class="dash-panel" id="settings">
+        <h2>My account</h2>
+        <strong th:text="${email}"></strong>
+        <small th:text="${verified ? 'Email verified' : 'Email not verified'}"></small>
+        <p th:if="${githubLogin}" th:text="|GitHub · @${githubLogin}|"></p>
+        <a href="/permissions">Manage gallery permissions</a>
+        <p th:if="${settingsMessage}" role="status" th:text="${settingsMessage}"></p>
+        <details th:open="${settingsError != null}">
+          <summary>Change password</summary>
+          <p class="error" th:if="${settingsError}" role="alert" th:text="${settingsError}"></p>
+          <form method="post" th:action="@{/drafts/password}">
+            <input type="text" hidden autocomplete="username" th:value="${email}">
+            <label>Current password<input required type="password" name="currentPassword" autocomplete="current-password"></label>
+            <label>New password<input required type="password" name="newPassword" autocomplete="new-password"></label>
+            <label>Repeat new password<input required type="password" name="repeatPassword" autocomplete="new-password"></label>
+            <p class="hint">You’ll need to sign in again on all devices.</p>
+            <button class="action">Change password</button>
+          </form>
+        </details>
+        <details>
+          <summary>Sign out other sessions</summary>
+          <form method="post" th:action="@{/drafts/sign-out-others}">
+            <p>This browser stays signed in. Other sessions will end on their next request.</p>
+            <button class="outline">Sign out other sessions</button>
+          </form>
+        </details>
+      </section>
+    </aside>
+  </div>
 </main>
-<script>
-  for (const time of document.querySelectorAll('time')) {
-    time.textContent = new Date(time.dateTime).toLocaleString(undefined, {dateStyle: 'medium', timeStyle: 'short'});
-  }
-</script>
+<script src="/dashboard.js"></script>
 </body>
 </html>

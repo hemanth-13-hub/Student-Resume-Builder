@@ -14,7 +14,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 // Per-process protection for the local app. Use trusted proxy limits for shared deployments.
 final class AccountRequestLimit extends OncePerRequestFilter {
-    private static final Set<String> PATHS = Set.of("/login", "/register", "/account/recover", "/account/confirm");
+    private static final Set<String> PATHS = Set.of("/login", "/register", "/account/recover", "/account/confirm",
+            "/drafts/password");
     private final Clock clock;
     private final Map<String, Integer> counts = new HashMap<>();
     private long minute;
