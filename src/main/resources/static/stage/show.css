@@ -4,6 +4,8 @@
 @property --glow { syntax: "<color>"; inherits: true; initial-value: #2e7d5b; }
 .cinema {
   isolation:isolate;
+  position:relative;
+  display:flow-root;
   /* Midnight Emerald also works before the template selector loads. */
   --night: #071d16;
   --tone: #5ebe97;
@@ -37,7 +39,7 @@
   border-radius: 60px;
   padding: 9px 14px 9px 2.1%;
   box-shadow: inset 0 1px 0 #ffffff18, 0 9px 32px #0003, 0 0 30px color-mix(in srgb,var(--glow) 10%,transparent);
-  backdrop-filter: blur(18px);
+  backdrop-filter: blur(9px);
 }
 .cinema :is(#collection,#templates,#guide) { scroll-margin-top:calc(var(--nav-height,76px) + 22px); }
 .cinema nav { font-size: .88rem; }
@@ -269,7 +271,7 @@
 #guide li:nth-child(2) i { transform:rotate(-8deg); border-color:var(--hue); background:var(--hue); }
 #guide li:nth-child(2) i::after { content:'✓ ──\A✓ ──\A✓ ──'; white-space:pre; color:var(--base); font:bold 19px/1.48 system-ui; }
 #guide li:nth-child(3) i::after { content:'↓'; position:absolute; bottom:-10%; right:-49%; color:var(--base); background:var(--tone); font:700 37px/1.3 system-ui; width:48px; text-align:center; border-radius:10px; }
-.finale { padding:5rem 1rem clamp(200px,21vw,335px); overflow:hidden; isolation:isolate; --rise:1; }
+.finale { padding:5rem 1rem clamp(200px,min(21vw,100svh - 29rem),335px); overflow:hidden; isolation:isolate; --rise:1; }
 .finale h2 em { font-style:normal; }
 .finale .action { margin-top:1.1rem; }
 .finale .flight { position:absolute; left:75%; top:32%; width:clamp(74px,14vw,204px); transform:translate(calc(70px * var(--rise)),calc((1 - var(--rise))*180px)) rotate(-8deg); filter:drop-shadow(0 0 22px var(--shine)); }
@@ -281,15 +283,16 @@
 
 /* The scene is one unbroken surface behind the entire gallery. Keep the
    original section backgrounds for reduced motion and non-WebGL browsers. */
-#energy-ribbon { position:fixed; inset:0; width:100%; height:100%; z-index:-1; pointer-events:none; }
+/* Keep the light in the same scroll layer as the sections. A busy GPU can
+   delay a shimmer, but the last rendered frame still moves with the text. */
+#energy-ribbon { position:absolute; inset:0; width:100%; height:100%; z-index:-1; pointer-events:none; }
 .cinema.energy-on .hero { background:linear-gradient(90deg, var(--base) 0%,transparent 48%); }
 .cinema.energy-on #collection,.cinema.energy-on #guide { background:transparent; }
 .cinema.energy-on :is(.backtype,#collection>h2,#guide>h2,.finale h2) { filter:drop-shadow(0 2px 14px var(--base)); }
 .cinema.energy-on :is(#collection>p,.browse,.picker,.finale p,.caption) { text-shadow:0 1px 4px var(--base),0 0 12px var(--base); }
 .cinema.energy-on #guide li {
   background:linear-gradient(155deg,color-mix(in srgb,var(--tone) 11%,transparent),transparent 70%),
-    color-mix(in srgb,var(--night) 82%,transparent);
-  backdrop-filter:blur(14px);
+    color-mix(in srgb,var(--night) 93%,transparent);
 }
 .cinema.energy-on .finale::before {
   content:''; position:absolute; inset:0; z-index:-1; pointer-events:none;

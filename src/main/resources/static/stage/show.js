@@ -196,27 +196,27 @@ for (const [i,step] of all('#guide li').entries()) {
   }
   step.prepend(art);
 }
-let waiting = false;
+const deck = $('.deck'), textPath = $('.ribbon textPath'), finale = $('.finale');
+let previousReveal;
 function scrollPose() {
-  waiting = false;
   const progress = element => clamp(1-element.getBoundingClientRect().top / innerHeight);
   // On phones the intro precedes the paper. Only move the camera as the paper scrolls away.
   const travel = reduced.matches ? 0 : clamp(-stage.getBoundingClientRect().top / stage.offsetHeight);
   const reveal = reduced.matches ? 1 : progress(collection);
   const how = reduced.matches ? 1 : progress(guide);
-  const rise = reduced.matches ? 1 : progress($('.finale'));
+  const rise = reduced.matches ? 1 : progress(finale);
   intro.style.translate = '0 ' + (innerWidth>760 ? travel*72 : 0) + 'px';
   title.style.translate = '0 ' + travel*95 + 'px';
-  collection.style.setProperty('--reveal', reveal);
-  $('.ribbon textPath').setAttribute('startOffset', -reveal*27 + '%');
+  if (reveal !== previousReveal) {
+    deck.style.setProperty('--reveal', reveal);
+    textPath.setAttribute('startOffset', -reveal*27 + '%');
+    previousReveal = reveal;
+  }
   guide.style.setProperty('--steps',how);
-  $('.finale').style.setProperty('--rise',rise);
+  finale.style.setProperty('--rise',rise);
   scene?.scroll(travel);
 }
-window.addEventListener('scroll', () => {
-  if (!waiting) requestAnimationFrame(scrollPose);
-  waiting = true;
-},{passive:true});
+window.addEventListener('scroll',scrollPose,{passive:true});
 window.addEventListener('resize',scrollPose);
 scrollPose();
 

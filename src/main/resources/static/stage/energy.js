@@ -136,7 +136,7 @@ const ribbonVertex = `
     vec3 across = normalize(vec3(-axis.y,axis.x,0.));
     vec3 deep = cross(axis,across);
     float wave = sin(s*4.45 - progress*8.4 + .42*sin(time*.59));
-    float lift = .016*wave+.021*sin(7.*progress+2.3*s)+.012*uVelocity;
+    float lift = .016*wave+.021*sin(7.*progress+2.3*s);
     vec3 center = position + uSize*(across*lift + deep*.036*cos(twist*.8));
     float strand = lane.x;
     float radius = path.z*uSize*(.086+.012*sin(flow*.62));
@@ -146,7 +146,7 @@ const ribbonVertex = `
                                +deep*(strand*sin(angle)+.42*jitter));
     vec4 view = modelViewMatrix * vec4(center,1.);
     float px = -2.*view.z / (projectionMatrix[1][1]*uResolution);
-    float thickness = max(px*.86, uSize*.00114*lane.z);
+    float thickness = max(px*.70, uSize*.00114*lane.z);
     float spread = mix(thickness*4.0, radius*1.47 + .018*uSize,mist);
     view.xy += across.xy*path.x*spread;
     gl_Position = projectionMatrix*view;
@@ -196,15 +196,16 @@ const particleFragment = `
 const quadVertex = 'varying vec2 screen; void main(){screen=uv; gl_Position=vec4(position.xy,0.,1.);}';
 const bloomFragment = `
   uniform sampler2D uLight;
+  uniform float uDensity;
   varying vec2 screen;
   void main() {
-    vec2 stride = 1.45 / vec2(textureSize(uLight,4));
+    vec2 stride = 32.0 * uDensity / vec2(textureSize(uLight,0));
     vec3 total = vec3(0.);
     float weights = 0.;
-    for (int j=-3; j<=3; j++) {
-      for (int i=-3; i<=3; i++) {
+    for (int j=-2; j<=2; j++) {
+      for (int i=-2; i<=2; i++) {
         vec2 delta = vec2(float(i),float(j));
-        float weight = exp(-.21*dot(delta,delta));
+        float weight = exp(-.40*dot(delta,delta));
         total += weight * textureLod(uLight,screen+delta*stride,4.).rgb;
         weights += weight;
       }
@@ -216,14 +217,15 @@ const bloomFragment = `
 const lightFragment = `
   uniform sampler2D uLight, uBloom;
   uniform vec3 uTone, uGlow, uNight;
-  uniform float uTime, uScroll, uVelocity;
+  uniform float uTime, uScroll, uVelocity, uDensity;
   varying vec2 screen;
   void main() {
     vec2 p = screen;
-    vec2 shift = vec2(sin(p.y*32.+uTime*.7),cos(p.x*20.+uTime*.55))*.003;
+    vec2 shift = vec2(sin(p.y*112.+uTime*.7),cos(p.x*20.+uTime*.55))*vec2(.003,.0008);
     vec3 core = textureLod(uLight,p,0.).rgb;
-    vec3 nearLight = textureLod(uLight,p+shift*.23,2.).rgb;
-    vec3 midLight = textureLod(uLight,p+shift,3.4).rgb;
+    float lod = log2(uDensity);
+    vec3 nearLight = textureLod(uLight,p+shift*.23,2.+lod).rgb;
+    vec3 midLight = textureLod(uLight,p+shift,3.4+lod).rgb;
     vec3 farLight = texture2D(uBloom,p+shift*2.).rgb;
     float bloom = dot(nearLight*.48+midLight*.44+farLight*.91,vec3(.64,1.,.35));
     vec3 primary = uTone / max(max(uTone.r,uTone.g),uTone.b);
@@ -233,8 +235,8 @@ const lightFragment = `
     vec3 lit = (primary*.80 + uTone*.43)*core.r + aura*.45*core.g + rim*.85*core.b;
     lit += (aura*.56+uGlow*.45)*bloom*(1.+.24*abs(uVelocity));
     lit += rim*(.84*core.r+.29*bloom)*smoothstep(.38,1.,nearLight.r+core.r);
-    vec2 lamp = vec2(.52+.3*cos(uScroll*8.),.52+.18*sin(uScroll*12.));
-    vec2 d = p-lamp;
+    vec2 lamp = vec2(.52+.3*cos(uScroll*8.),.88-.76*uScroll);
+    vec2 d = (p-lamp)*vec2(1.,3.);
     vec3 ambient = uNight*.32 + uGlow*.046*exp(-dot(d,d)*5.);
     // A soft shoulder retains the highlight color where several lanes cross.
     gl_FragColor = vec4(ambient+lit/(1.+.63*lit),1.);
@@ -257,7 +259,7 @@ export function createEnergy(palette) {
   const uniforms = {
     uBloom:{value:bloom.texture},
     uLight:{value:light.texture}, uTime:{value:0}, uScroll:{value:0}, uVelocity:{value:0},
-    uSize:{value:0}, uResolution:{value:1},
+    uSize:{value:0}, uResolution:{value:1}, uDensity:{value:1},
     uTone:{value:palette.tone}, uNight:{value:palette.night}, uGlow:{value:palette.glow}
   };
   function additive(vertexShader,fragmentShader) {
@@ -278,35 +280,38 @@ export function createEnergy(palette) {
   }
   const diffuse = pass(bloomFragment), output = pass(lightFragment);
   const flat = new T.OrthographicCamera(-1,1,1,-1,0,1);
-  // Keep native scrolling. Track the exact camera location, and let the strands
-  // and trailing light catch up over a fraction of a second in either direction.
-  const pose = {progress:0};
-  const tween = gsap.to(pose,{progress:1,ease:'none',scrollTrigger:{
-    start:0, end:'max', scrub:.32, invalidateOnRefresh:true
-  }});
-  const trigger = tween.scrollTrigger;
+  // The browser scrolls the whole ribbon with the document. Only the twist,
+  // highlights and secondary trails depend on ScrollTrigger, without a tween.
+  const trigger = ScrollTrigger.create({start:0, end:'max'});
   let frame, last=0, elapsed=0, narrow, height, width, stopped=false;
   let scale=1, slow=0;
   function resolution() {
-    const ratio = Math.min(devicePixelRatio,narrow?1.4:1.15,Math.sqrt(1750000/(width*height))) * scale;
+    // Bound GPU work by pixels rather than the number of page sections.
+    const cap = narrow ? 1000000 : 1600000;
+    const ratio = Math.min(devicePixelRatio,renderer.capabilities.maxTextureSize/Math.max(width,height),
+      Math.sqrt(cap/(width*height))) * scale;
     const w = Math.max(1,Math.round(width*ratio)), h = Math.max(1,Math.round(height*ratio));
     renderer.setSize(w,h,false);
     light.setSize(w,h);
     bloom.setSize(Math.ceil(w/12),Math.ceil(h/12));
     uniforms.uResolution.value = h;
+    uniforms.uDensity.value = ratio;
   }
   function layout() {
-    width = document.documentElement.clientWidth;
-    height = innerHeight;
+    width = canvas.clientWidth;
+    height = canvas.clientHeight;
+    if (!width || !height) return;
     narrow = width<=760;
-    const next = route(width,height,narrow);
+    const next = route(width,innerHeight,narrow);
     ribbon.geometry.dispose();
     sparks.geometry.dispose();
     ribbon.geometry = next.strips;
     sparks.geometry = next.motes;
     uniforms.uSize.value = next.size;
     camera.aspect = width/height;
+    camera.position.y = -height/2;
     camera.position.z = height/(2*Math.tan(T.MathUtils.degToRad(camera.fov/2)));
+    camera.far = camera.position.z + next.size;
     camera.updateProjectionMatrix();
     resolution();
     document.body.style.setProperty('--nav-height',document.querySelector('header').offsetHeight+'px');
@@ -317,10 +322,12 @@ export function createEnergy(palette) {
     if (stopped || document.hidden) return;
     frame = requestAnimationFrame(draw);
     const dt = now-last;
-    if (dt < (narrow?30:14)) return;
-    if (last && dt>48 && dt<600) slow++;
+    const progress = trigger.progress;
+    const delta = progress-uniforms.uScroll.value;
+    if (!delta && dt < (narrow?30:14)) return;
+    if (last && dt>39 && dt<600) slow++;
     else slow = Math.max(0,slow-1);
-    if (slow>16 && scale>.60) {
+    if (slow>12 && scale>.72) {
       scale *= .83;
       slow=0;
       resolution();
@@ -328,11 +335,9 @@ export function createEnergy(palette) {
     elapsed += Math.min(dt,70)*.001;
     last=now;
     palette.update(now);
-    const y = trigger.progress * trigger.end;
-    camera.position.y = -y-height/2;
     uniforms.uTime.value = elapsed;
-    uniforms.uScroll.value = pose.progress;
-    uniforms.uVelocity.value = T.MathUtils.clamp((trigger.progress-pose.progress)*12,-1,1);
+    uniforms.uScroll.value = progress;
+    uniforms.uVelocity.value = T.MathUtils.clamp(delta*1000/Math.max(dt,1),-1,1);
     renderer.setRenderTarget(light);
     renderer.render(world,camera);
     renderer.setRenderTarget(bloom);
@@ -353,7 +358,6 @@ export function createEnergy(palette) {
     document.removeEventListener('visibilitychange',visibility);
     canvas.removeEventListener('webglcontextlost',stop);
     trigger.kill();
-    tween.kill();
     for (const obj of [ribbon,sparks,diffuse,output]) {
       obj.geometry.dispose();
       obj.material.dispose();
@@ -369,7 +373,7 @@ export function createEnergy(palette) {
     layout();
     draw(performance.now());
     document.body.classList.add('energy-on');
-    for (const el of document.querySelectorAll('header,.hero,#collection,#guide,.finale')) resize.observe(el);
+    for (const el of document.querySelectorAll('body,header,.hero,#collection,#guide,.finale')) resize.observe(el);
     canvas.addEventListener('webglcontextlost',stop);
     document.addEventListener('visibilitychange',visibility);
   } catch (error) {
