@@ -25,6 +25,8 @@ class ScoreController {
     record Permission(long id, String copy, String status) {}
     private final JdbcTemplate jdbc;
     private final UserRepository users;
+    @org.springframework.beans.factory.annotation.Value("${resume.browser-reader:false}")
+    private boolean browserReader;
 
     ScoreController(JdbcTemplate jdbc, UserRepository users) {
         this.jdbc = jdbc;
@@ -39,6 +41,7 @@ class ScoreController {
     @GetMapping("/score")
     String form(Model model) {
         model.addAttribute("accountsEnabled", true);
+        model.addAttribute("browserReader", browserReader);
         return "score";
     }
 
@@ -58,6 +61,9 @@ class ScoreController {
                 throw new IllegalArgumentException("Enter a target role up to 150 characters and keep each skill list under 2,000 characters.");
             }
             boolean uploaded = file != null && (!file.isEmpty() || !java.util.Objects.toString(file.getOriginalFilename(), "").isBlank());
+            if (browserReader && uploaded) {
+                throw new IllegalArgumentException("Read the file in your browser or paste its text.");
+            }
             if (uploaded == !resume.isBlank()) {
                 throw new IllegalArgumentException("Choose one file or paste your résumé text.");
             }

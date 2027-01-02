@@ -13,7 +13,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.MailSender;
 import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -27,12 +27,12 @@ class AccountCodes {
     private final SecureRandom random = new SecureRandom();
     private final JdbcTemplate jdbc;
     private final PasswordEncoder encoder;
-    private final JavaMailSender mail;
+    private final MailSender mail;
     private final String sender;
     private final SessionRegistry sessions;
     private final UserRepository users;
 
-    AccountCodes(JdbcTemplate jdbc, PasswordEncoder encoder, JavaMailSender mail,
+    AccountCodes(JdbcTemplate jdbc, PasswordEncoder encoder, MailSender mail,
                  @Value("${resume.mail-from}") String sender, SessionRegistry sessions, UserRepository users) {
         this.users = users;
         this.jdbc = jdbc;

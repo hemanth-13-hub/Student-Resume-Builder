@@ -1,0 +1,30 @@
+# One free web service. PostgreSQL is external so sleeping or replacing
+# the container cannot erase accounts. Enter private values in Render only.
+services:
+  - type: web
+    name: student-resume-builder
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /ready
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: postgres,production,render
+      - key: SERVER_ADDRESS
+        value: 0.0.0.0
+      - key: JAVA_TOOL_OPTIONS
+        value: -Xmx224m -XX:+UseSerialGC -XX:ActiveProcessorCount=1 -Xss512k
+      - key: NEON_HOST
+        sync: false
+      - key: NEON_DATABASE
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false

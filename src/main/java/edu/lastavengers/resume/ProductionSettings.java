@@ -6,25 +6,49 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 @Component
-@Profile("production")
+@Profile({"production", "render"})
 final class ProductionSettings {
     ProductionSettings(Environment env) {
-        if (!env.matchesProfiles("postgres & delivery") ||
+        boolean hosted = env.matchesProfiles("render");
+        if (!env.matchesProfiles("postgres & production") ||
                 !env.getProperty("resume.mail-enabled", Boolean.class, false) ||
                 !env.getProperty("server.servlet.session.cookie.secure", Boolean.class, false)) {
             throw new IllegalStateException("Production requires PostgreSQL, mail verification and secure cookies.");
         }
-        for (String key : new String[]{"spring.datasource.password", "spring.mail.host", "spring.mail.username",
-                "spring.mail.password", "resume.mail-from", "github.client-id", "github.client-secret"}) {
-            if (env.getProperty(key, "").isBlank()) throw new IllegalStateException("Missing production setting " + key);
+        require(env, "spring.datasource.password", "resume.mail-from");
+        if (hosted) {
+            require(env, "spring.datasource.username", "BREVO_API_KEY", "RENDER_EXTERNAL_HOSTNAME");
+            if (env.matchesProfiles("delivery") ||
+                    !env.getProperty("resume.browser-reader", Boolean.class, false) ||
+                    env.getProperty("spring.servlet.multipart.enabled", Boolean.class, true)) {
+                throw new IllegalStateException("Render requires HTTPS mail and browser-only file reading.");
+            }
+            if (!env.getProperty("spring.datasource.url", "").matches(
+                    "jdbc:postgresql://[a-zA-Z0-9.-]+[.]neon[.]tech:5432/[a-zA-Z0-9_-]+[?]sslmode=verify-full" +
+                    "&sslfactory=org[.]postgresql[.]ssl[.]DefaultJavaSSLFactory&connectTimeout=10&socketTimeout=30")) {
+                throw new IllegalStateException("Use a Neon hostname and database with verified TLS.");
+            }
+            if (env.getProperty("github.client-id", "").isBlank() != env.getProperty("github.client-secret", "").isBlank()) {
+                throw new IllegalStateException("Set both GitHub OAuth credentials together.");
+            }
+        } else {
+            if (!env.matchesProfiles("delivery") || !"/ipc/reader.sock".equals(System.getenv("RESUME_READER_SOCKET"))) {
+                throw new IllegalStateException("Production requires mail delivery and the isolated reader socket.");
+            }
+            require(env, "spring.mail.host", "spring.mail.username", "spring.mail.password",
+                    "github.client-id", "github.client-secret");
         }
         String host = env.getProperty("RESUME_DOMAIN", "");
         if (!host.matches("(?i)[a-z0-9-]+(?:[.][a-z0-9-]+)*") ||
+                (hosted && !host.equals(env.getProperty("RENDER_EXTERNAL_HOSTNAME"))) ||
                 !("https://" + host + "/github/callback").equals(env.getProperty("github.callback-url"))) {
             throw new IllegalStateException("Configure the HTTPS callback on the production domain.");
         }
-        if (!"/ipc/reader.sock".equals(System.getenv("RESUME_READER_SOCKET"))) {
-            throw new IllegalStateException("Production requires the isolated reader socket.");
+    }
+
+    private static void require(Environment env, String... keys) {
+        for (String key : keys) {
+            if (env.getProperty(key, "").isBlank()) throw new IllegalStateException("Missing production setting " + key);
         }
     }
 

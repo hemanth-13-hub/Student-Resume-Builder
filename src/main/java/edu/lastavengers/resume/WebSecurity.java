@@ -54,7 +54,7 @@ class WebSecurity {
             .authorizeHttpRequests(access -> access
                 .requestMatchers("/", "/style.css", "/error").permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/stage/**").permitAll()
-                .requestMatchers(org.springframework.http.HttpMethod.GET, "/gallery").permitAll()
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/gallery", "/ready").permitAll()
                 .requestMatchers("/register", "/account/**").anonymous()
                 .anyRequest().authenticated())
             // Always return to the gallery, even after a protected page triggered login.

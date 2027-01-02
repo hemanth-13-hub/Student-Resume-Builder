@@ -60,11 +60,11 @@ class PublicSiteExportTest {
         }
         Files.writeString(output.resolve("guides.js"), "export const guides = "
                 + new ObjectMapper().writeValueAsString(guides) + ";\n");
-        copy("src/main/resources/static", "style.css", "programs.js", "entries.js");
+        copy("src/main/resources/static", "style.css", "programs.js", "entries.js", "reader.js", "word-worker.js");
         copy("src/test/resources/pages", "gallery.js", "local.js", "local.css", "checker.css",
-                "rubric.js", "reader.js", "word-worker.js", "drafts.js");
+                "rubric.js", "drafts.js");
         Files.createDirectories(output.resolve("readers"));
-        copy("src/test/resources/pages", "readers/pdf.min.js", "readers/pdf.worker.min.js",
+        copy("src/main/resources/static", "readers/pdf.min.js", "readers/pdf.worker.min.js",
                 "readers/pdf-LICENSE.txt", "readers/fflate.js", "readers/fflate-LICENSE.txt");
         Files.createDirectories(output.resolve("stage"));
         copy("src/main/resources/static", "stage/show.js", "stage/show.css", "stage/scene.js",

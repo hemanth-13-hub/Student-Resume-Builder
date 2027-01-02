@@ -12,6 +12,7 @@
 </header>
 <main class="auth">
   <h1>Create an account</h1>
+  <p class="hint" th:if="${@environment.acceptsProfiles('render')}">Demo for students. Use your own email for verification and fictional details in your résumé. Keep a separate copy of your work.</p>
   <p th:if="${layout}" th:text="|You chose the ${layout.title} template.|"></p>
   <p th:if="${error}" class="error" role="alert" th:text="${error}"></p>
   <form method="post" th:action="@{/register}">

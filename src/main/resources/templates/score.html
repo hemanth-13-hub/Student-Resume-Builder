@@ -12,12 +12,21 @@
   <p class="eyebrow">Private résumé check</p>
   <h1 th:unless="${reviewError}" th:text="${score == null ? 'Check ATS score' : 'Checklist score · ' + score + '/100'}"></h1>
   <p th:unless="${reviewError}" class="hint">Each automated check counts equally. This estimate cannot predict an employer’s decision.</p>
-  <form th:if="${score == null and reviewText == null}" method="post" th:action="@{/score}" enctype="multipart/form-data">
+  <form th:if="${score == null and reviewText == null}" method="post" th:action="@{/score}"
+        th:attr="enctype=${browserReader ? 'application/x-www-form-urlencoded' : 'multipart/form-data'}">
     <p class="error" role="alert" th:if="${error}" th:text="${error}"></p>
     <label>Target role<input name="role" required maxlength="150"></label>
     <label>Job description (optional)<textarea name="job" rows="4" maxlength="15000" placeholder="Paste the job posting to compare skills"></textarea></label>
     <small>Skill coverage is calculated separately from the ATS checklist.</small>
-    <label>Upload a résumé<input type="file" name="file" accept=".pdf,.docx" aria-describedby="file-help"></label>
+    <label th:unless="${browserReader}">Upload a résumé<input type="file" name="file" accept=".pdf,.docx" aria-describedby="file-help"></label>
+    <th:block th:if="${browserReader}">
+      <label hidden id="local-upload">Open a résumé on this device
+        <input type="file" id="local-file" accept=".pdf,.docx" aria-describedby="file-help">
+      </label>
+      <small>Your browser reads the file. Review the text below before sending it for scoring. Check the original layout yourself.</small>
+      <small id="read-status" role="status"></small>
+      <script type="module" src="/score-file.js"></script>
+    </th:block>
     <small id="file-help">Text-based PDF or DOCX under 2 MB. Use a name like FirstName_LastName_Resume.pdf. Scanned images are unsupported.</small>
     <label>Or paste your résumé text<textarea name="resume" rows="5" maxlength="20000"></textarea></label>
     <label>Experience<select name="experienced"><option value="false">Up to 5 years</option><option value="true">More than 5 years</option></select></label>

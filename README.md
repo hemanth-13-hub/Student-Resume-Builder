@@ -10,6 +10,10 @@ Use **Save draft** in the public builder to download a JSON file, even with inco
 
 A Java web project by Last Avengers at Aditya University. Students can compare eight layouts, build a résumé with a live preview and download a PDF or editable Word document. PostgreSQL adds accounts, saved drafts, project import, private score checks and an opt-in gallery.
 
+### Try the Java account demo on a free host
+
+See the [Render setup guide](ops/RENDER.md) for a separate Spring Boot demo with verified email, personal drafts and score history. It uses a new Neon database, Brevo for verification and a free Render hostname. Use fictional résumé details. The Pages link above continues to run entirely in your browser.
+
 See the [project report, diagrams and viva guide](docs/PROJECT.md). The site follows the device’s dark mode setting while keeping résumé sheets light.
 
 ### Homepage and free hosting
@@ -28,7 +32,7 @@ Enter your target role and optionally paste the job posting. The checker recogni
 
 Select only accurate edits, then choose **Apply selected edits**. You can also type changes yourself. **Compare scores** uses the same role, keywords and original file checks. **Download text copy** saves your changes without an extra score check. Changes stay separate from the original file and the builder. **Clear all** clears the checker.
 
-The Java export generates the role data from `ProgramCatalog` and `RoleGuide`. After exporting, run `node --test src/test/browser/rubric.test.mjs` with Node 22.7 or newer. The browser uses locally bundled [PDF.js 6.5.438](src/test/resources/pages/readers/pdf-LICENSE.txt) and [fflate 0.8.4](src/test/resources/pages/readers/fflate-LICENSE.txt) for file reading. PDF checks include page count. DOCX checks cover tables, multiple columns and floating text. Review other formatting and extraction order yourself.
+The Java export generates the role data from `ProgramCatalog` and `RoleGuide`. After exporting, run `node --test src/test/browser/rubric.test.mjs` with Node 22.7 or newer. The browser uses locally bundled [PDF.js 6.5.438](src/main/resources/static/readers/pdf-LICENSE.txt) and [fflate 0.8.4](src/main/resources/static/readers/fflate-LICENSE.txt) for file reading. PDF checks include page count. DOCX checks cover tables, multiple columns and floating text. Review other formatting and extraction order yourself.
 
 ## Choose a template
 
