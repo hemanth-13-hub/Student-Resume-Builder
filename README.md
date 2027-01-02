@@ -8,7 +8,9 @@ See the [project report, diagrams and viva guide](docs/PROJECT.md). The site fol
 
 ### Homepage and free hosting
 
-The homepage renders the existing sample résumés on curved sheets with [Three.js r180](https://github.com/mrdoob/three.js/tree/r180). Its two runtime modules and [MIT license](src/main/resources/static/stage/LICENSE) are served locally. Native scrolling controls the camera. Reduced motion and browsers without WebGL use the HTML preview. Use the arrows, swipe or select a layout in the collection.
+The homepage previews a new résumé every five seconds. Pause the slideshow, use the arrows, swipe or select a layout in the collection. Scroll down or back up to follow a ribbon of light behind the page. Both the ribbon and the curved résumé sheets read the same CSS colors as the navigation bar. Reduced motion and browsers without WebGL use the HTML preview.
+
+The gallery serves [Three.js r180](https://github.com/mrdoob/three.js/tree/r180) under its [MIT license](src/main/resources/static/stage/LICENSE) and GSAP 3.15.1 with ScrollTrigger under the [GSAP Standard License](https://gsap.com/standard-license). All scripts load locally. [show.js](src/main/resources/static/stage/show.js) controls the palettes and slideshow. [energy.js](src/main/resources/static/stage/energy.js) anchors the 3D curve to the page sections and uses scroll progress to move the camera and twist the strands.
 
 With JDK 25, run `./mvnw -Dtest=PublicSiteExportTest test` (Windows `mvnw.cmd -Dtest=PublicSiteExportTest test`) to render the public files under `target/public-site`. Serve that folder over HTTP to test the modules. The Pages workflow publishes only this output from main. The public checklist is an eight-rule text estimate. Run the Spring Boot app with PostgreSQL for the complete checker, file uploads, Word downloads, accounts, GitHub imports and moderated examples.
 

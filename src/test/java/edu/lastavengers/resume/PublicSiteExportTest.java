@@ -52,6 +52,7 @@ class PublicSiteExportTest {
         copy("src/test/resources/pages", "gallery.js", "local.js", "local.css");
         Files.createDirectories(output.resolve("stage"));
         copy("src/main/resources/static", "stage/show.js", "stage/show.css", "stage/scene.js",
+                "stage/energy.js", "stage/gsap.min.js", "stage/ScrollTrigger.min.js",
                 "stage/three.module.min.js", "stage/three.core.min.js", "stage/LICENSE");
     }
 

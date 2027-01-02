@@ -50,7 +50,7 @@ $('.intro h1').replaceChildren(words);
 
 let active = Math.max(0, choices.findIndex(link => link.search === location.search ||
   (!location.search && link.getAttribute('aria-current') === 'true')));
-let scene;
+let scene, energy;
 const title = $('.backtype');
 const sampleFor = key => samples.find(sample => sample.dataset.sample === key) || samples[0];
 const ring = i => (i + choices.length) % choices.length;
@@ -228,7 +228,10 @@ function progress(value) {
 function fallback() {
   loader.hidden = true;
   document.body.classList.remove('ready');
+  energy?.stop();
+  energy = null;
   scene?.stop();
+  scene = null;
 }
 async function start() {
   if (reduced.matches || !window.WebGL2RenderingContext) return;
@@ -247,6 +250,10 @@ async function start() {
     progress(100);
     loader.animate([{opacity:1},{opacity:0, transform:'scale(1.2)'}],{duration:330})
       .finished.then(() => { loader.hidden = true; });
+    // Keep the preview and its controls usable even if a second GL context is unavailable.
+    import('./energy.js').then(({createEnergy}) => {
+      if (scene && !reduced.matches) energy = createEnergy(scene.palette);
+    }).catch(error => console.info('Using the lightweight gallery background.', error.message));
   } catch (error) {
     fallback();
     console.info('Using accessible HTML preview.', error.message);
@@ -257,6 +264,7 @@ async function start() {
 $('#scene').addEventListener('webglcontextlost',fallback);
 reduced.addEventListener('change', () => {
   if (reduced.matches) { paused = true; fallback(); }
+  else if (!scene) start();
   scrollPose();
   scheduleRotation();
 });

@@ -1,5 +1,40 @@
 import * as T from './three.module.min.js';
 
+// Read the actual interpolated CSS colors. Both renderers share these Color
+// objects, including when a second selection interrupts a CSS transition.
+function stagePalette() {
+  const css = getComputedStyle(document.body);
+  const palette = {tone:new T.Color(), glow:new T.Color(), night:new T.Color()};
+  const keys = Object.keys(palette);
+  const last = {};
+  let frame, probe;
+  palette.update = now => {
+    if (now === frame) return;
+    frame = now;
+    for (const key of keys) {
+      const value = css.getPropertyValue('--'+key).trim();
+      if (value === last[key]) continue;
+      last[key] = value;
+      if (value.startsWith('#') || value.startsWith('rgb(')) {
+        palette[key].setStyle(value);
+      } else {
+        // Browsers may serialize the in-between colors as OKLab.
+        if (!probe) {
+          const pixel = document.createElement('canvas');
+          pixel.width = pixel.height = 1;
+          probe = pixel.getContext('2d',{willReadFrequently:true});
+        }
+        probe.fillStyle = value;
+        probe.fillRect(0,0,1,1);
+        const [r,g,b] = probe.getImageData(0,0,1,1).data;
+        palette[key].setRGB(r/255,g/255,b/255,T.SRGBColorSpace);
+      }
+    }
+  };
+  palette.update(performance.now());
+  return palette;
+}
+
 // Paint the actual Thymeleaf samples using their computed typography and colours.
 // The texture is local and independent of the camera's distance from the sheet.
 function textureFor(article, compact) {
@@ -190,10 +225,8 @@ export async function createScene(canvas, cards, themes, active, progress, turnM
     progress(35 + 7*maps.length);
     if (maps.length%2===0) await new Promise(requestAnimationFrame);
   }
-  const tones = themes.map(theme => new T.Color(theme.tone));
-  const glows = themes.map(theme => new T.Color(theme.glow));
-  const tint = tones[active()].clone();
-  const light = glows[active()].clone();
+  const palette = stagePalette();
+  const {tone:tint, glow:light} = palette;
   const halo = glowMap();
   const material = (color,props={})=>new T.MeshStandardMaterial({color,...props});
   function mesh(parent,shape,surface,x=0,y=0,z=0) {
@@ -379,8 +412,7 @@ export async function createScene(canvas, cards, themes, active, progress, turnM
       flipped=true;
     }
     const mix=1-Math.exp(-dt/118);
-    tint.lerp(tones[target],mix);
-    light.lerp(glows[target],mix);
+    palette.update(now);
     dx+=(mx-dx)*mix; dy+=(my-dy)*mix;
     const scale=Math.max(1,.96/camera.aspect);
     camera.position.set(dx*1.34+direction*.74*pulse+travel*3, -1.52+dy*.56+travel*2.3, (10.6+pulse*.64-2.2*travel)*scale);
@@ -441,6 +473,7 @@ export async function createScene(canvas, cards, themes, active, progress, turnM
   }
   draw(performance.now());
   return {
+    palette,
     choose(index,sign) {
       if (target===index) return;
       clearHover();
