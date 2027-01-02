@@ -48,8 +48,24 @@ class PublicSiteExportTest {
         catalog.addAttribute("layouts", layouts);
         Files.writeString(output.resolve("catalog.js"), "const {programs, roleTips, layouts} = "
                 + new ObjectMapper().writeValueAsString(catalog) + ";\n");
+        // The public checker uses the same discipline-specific examples as the Java app.
+        var guides = new LinkedHashMap<String, RoleGuide>();
+        ProgramCatalog.suggestions().values().stream().flatMap(fields -> fields.values().stream())
+                .flatMap(List::stream).distinct().forEach(role ->
+                        guides.put(role, RoleGuide.forTitle(ResumeChecklist.words(role))));
+        for (String role : List.of("Java Developer", "Java Backend Developer", "Java Backend Engineer",
+                "Software Developer", "Data Scientist", "Web Developer", "Front End Developer",
+                "Human Resources", "Nursing", "Clinical Research Assistant", "UX Designer", "Product Designer")) {
+            guides.putIfAbsent(role, RoleGuide.forTitle(ResumeChecklist.words(role)));
+        }
+        Files.writeString(output.resolve("guides.js"), "export const guides = "
+                + new ObjectMapper().writeValueAsString(guides) + ";\n");
         copy("src/main/resources/static", "style.css", "programs.js", "entries.js");
-        copy("src/test/resources/pages", "gallery.js", "local.js", "local.css");
+        copy("src/test/resources/pages", "gallery.js", "local.js", "local.css", "checker.css",
+                "rubric.js", "reader.js", "word-worker.js");
+        Files.createDirectories(output.resolve("readers"));
+        copy("src/test/resources/pages", "readers/pdf.min.js", "readers/pdf.worker.min.js",
+                "readers/pdf-LICENSE.txt", "readers/fflate.js", "readers/fflate-LICENSE.txt");
         Files.createDirectories(output.resolve("stage"));
         copy("src/main/resources/static", "stage/show.js", "stage/show.css", "stage/scene.js",
                 "stage/energy.js", "stage/gsap.min.js", "stage/ScrollTrigger.min.js",
@@ -70,6 +86,9 @@ class PublicSiteExportTest {
         }
         assertTrue(html.contains("connect-src 'none'"));
         assertTrue(html.contains("form-action 'none'"));
+        assertTrue(html.contains("worker-src 'self'"));
+        assertTrue(html.contains("id=\"resume-file\""));
+        assertTrue(html.contains("id=\"revision\""));
         Files.writeString(output.resolve(page + ".html"), html);
     }
 

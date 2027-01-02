@@ -1,0 +1,111 @@
+/* Both entry points use the same native dialog. The homepage supplies its palette. */
+body:has(#checker[open]) { overflow: hidden; }
+#checker {
+  --accent:var(--tone,#7edab5);
+  --surface:var(--night,#071d16);
+  --light:#f4fcfa;
+  --hint:color-mix(in srgb,var(--light) 71%,var(--surface));
+  --edge:color-mix(in srgb,var(--accent) 28%,transparent);
+  --well:color-mix(in srgb,var(--surface) 65%,#050a0e);
+  width:min(94vw,960px);
+  max-height:92dvh;
+  padding:0;
+  background:var(--surface);
+  color:var(--light);
+  color-scheme:dark;
+  border:1px solid var(--edge);
+  border-radius:24px;
+  box-shadow:0 25px 90px #0009;
+  overscroll-behavior:contain;
+  font:400 .94rem/1.5 system-ui,sans-serif;
+  scrollbar-width:thin;
+  scrollbar-color:var(--edge) transparent;
+  overflow-wrap:anywhere;
+}
+#checker [hidden] { display:none !important; }
+#checker::backdrop { background:#010709c9; backdrop-filter:blur(8px); }
+#checker .check-head {
+  position:sticky; top:0; z-index:2; display:flex; align-items:center; justify-content:space-between;
+  gap:1rem; padding:1.35rem 2rem; border-bottom:1px solid var(--edge);
+  background:radial-gradient(ellipse at 70% -80%,var(--edge),transparent 84%),var(--surface);
+}
+#checker .check-label { font-size:.68rem; text-transform:uppercase; letter-spacing:.18em; font-weight:700; color:var(--accent); }
+#checker h2 { color:var(--light); margin:.24rem 0 0; font:400 clamp(1.65rem,4vw,2.35rem)/1.15 Georgia,serif; letter-spacing:-.04em; }
+#checker h3 { margin:0 0 .65rem; color:var(--light); font:650 1.12rem/1.25 system-ui; letter-spacing:-.025em; text-transform:none; }
+#checker h4 { color:var(--light); margin:1rem 0 .45rem; font-size:.85rem; }
+#checker .check-body { padding:1.45rem 2rem 1.2rem; }
+#checker .check-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2rem; }
+#checker section { padding:0; margin:0; }
+#checker label { display:block; margin:1rem 0 .42rem; font-weight:650; font-size:.88rem; }
+#checker label:first-child { margin-top:0; }
+#checker label small { display:inline; padding-left:.22rem; color:var(--hint); font-size:.74rem; font-weight:400; }
+#checker :is(input:not([type=checkbox],[type=file]),textarea) {
+  display:block; padding:.73rem .82rem; width:100%; min-width:0; border:1px solid var(--edge);
+  background:var(--well); color:var(--light); border-radius:11px; font:400 .91rem/1.45 system-ui; margin:0;
+}
+#checker :is(input,textarea)::placeholder { color:color-mix(in srgb,var(--hint) 76%,transparent); }
+#checker :is(button,summary,input,textarea):focus-visible,#checker #drop-zone:focus-within {
+  outline:2px solid var(--accent); outline-offset:3px; box-shadow:none;
+}
+#checker :is(input,textarea,button,summary) { scroll-margin-top:8rem; }
+#checker #drop-zone { display:flex; align-items:center; justify-content:center; gap:1rem; padding:1.2rem .7rem;
+  border:1px dashed color-mix(in srgb,var(--accent) 72%,transparent); border-radius:13px; position:relative;
+  margin:0; font-weight:400; background:color-mix(in srgb,var(--accent) 6%,transparent); }
+#checker #drop-zone:is(.over,:hover) { background:color-mix(in srgb,var(--accent) 14%,transparent); }
+#checker #drop-zone :is(strong,svg),#checker .change { color:var(--accent); }
+#checker #drop-zone small { display:block; margin-top:.2rem; padding:0; }
+#checker #resume-file { cursor:pointer; position:absolute; inset:0; width:100%; height:100%; opacity:0; margin:0; }
+#checker :is(#file-state,#revision-status):not(:empty) { margin-top:.55rem; font-size:.8rem; color:var(--accent); }
+#checker p,#checker #result p { margin:.38rem 0; color:var(--hint); font-size:.84rem; }
+#checker .hint { font-size:.78rem; }
+#checker button { font:650 .86rem/1.25 system-ui; cursor:pointer; width:auto; margin:0; }
+#checker button:disabled { opacity:.54; cursor:default; }
+#checker button:is(.outline,.action),#checker #close-check { padding:.78rem 1.1rem; color:var(--light); background:var(--well); border:1px solid var(--edge); border-radius:40px; }
+#checker #close-check { flex:none; padding:0; width:39px; height:39px; display:grid; place-items:center; font:400 1.35rem/1 system-ui; }
+#checker button.action { color:#07100e; background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 67%,white),var(--accent)); }
+#checker button:not(:disabled):hover { border-color:var(--accent); filter:brightness(1.15); }
+#checker .check-link { padding:.15rem 0; background:none; border:0; color:var(--accent); text-decoration:underline; text-underline-offset:.2em; }
+#checker .check-actions,#checker .check-foot { display:flex; align-items:center; gap:.85rem; justify-content:space-between; flex-wrap:wrap; margin-top:1.15rem; }
+#checker .check-foot { border-top:1px solid var(--edge); padding-top:.77rem; }
+#checker .check-foot :is(p,button) { font-size:.76rem; }
+#checker #check-error { color:#ffbfad; font-weight:600; margin-top:1rem; }
+#checker #result { color:var(--light); margin-top:.9rem; outline:none; }
+#checker .score-summary { display:flex; align-items:center; gap:1.4rem; padding:1rem 1.4rem;
+  background:linear-gradient(110deg,color-mix(in srgb,var(--accent) 11%,var(--well)),var(--well));
+  margin-bottom:1.5rem; border-radius:17px; border:1px solid var(--edge); }
+#checker .score-summary h3 { font-size:1.32rem; margin:0 0 .33rem; }
+#checker .score-summary .check-link { font-size:.83rem; }
+#checker .dial { display:grid; place-items:center; width:116px; flex:none; }
+#checker .dial :is(svg,strong) { grid-area:1/1; }
+#checker .dial svg { width:100%; transform:rotate(-90deg); fill:none; stroke:var(--edge); stroke-width:7; }
+#checker .dial .score { stroke:var(--accent); stroke-linecap:round; }
+#checker .dial strong { font-size:1.85rem; letter-spacing:-.04em; }
+#checker .dial small { display:inline; font:500 .78rem system-ui; color:var(--hint); letter-spacing:0; }
+#checker details { border-bottom:1px solid var(--edge); }
+#checker summary { padding:.77rem 0; font-size:.86rem; font-weight:600; cursor:pointer; }
+#checker summary span { float:right; color:#ffc69e; }
+#checker .complete { color:var(--accent); }
+#checker :is(ol,ul) { font-size:.83rem; margin:.4rem 0 .8rem; padding-left:1.1rem; }
+#checker ul { list-style:none; padding-left:.2rem; }
+#checker li { margin-bottom:.5rem; }
+#checker .tags { display:flex; gap:.32rem; flex-wrap:wrap; }
+#checker .tags span { padding:.23rem .65rem; border-radius:1rem; background:var(--well); color:var(--accent); font-size:.78rem; }
+#checker .missing span { color:#ffd2af; background:#e792471c; }
+#checker .review-area { margin-top:1.6rem; padding-top:1.3rem; border-top:1px solid var(--edge); }
+#checker input[type=checkbox] { width:1rem; height:1rem; margin:0 .4rem 0 0; accent-color:var(--accent); flex:none; }
+#checker .edit-line { margin:.72rem 0; padding:.75rem; border-radius:.65rem; background:var(--well); display:flex; align-items:center; gap:.55rem; cursor:pointer; }
+#checker .edit-line del { font-weight:400; color:var(--hint); }
+#checker .edit-line strong { display:block; color:var(--accent); }
+#checker .edit-line:has(:checked) { outline:1px solid var(--accent); }
+@media(max-width:720px) {
+  #checker .check-grid { grid-template-columns:1fr; gap:1rem; }
+  #checker .check-head,#checker .check-body { padding:1rem; }
+  #checker .check-actions button { width:100%; justify-content:center; }
+  #checker .score-summary { padding:.72rem; gap:.8rem; }
+  #checker .score-summary h3 { font-size:1rem; }
+  #checker .dial { width:83px; }
+  #checker .dial strong { font-size:1.35rem; }
+  #checker .dial small { font-size:.64rem; }
+  #checker .check-foot { gap:.3rem; }
+}
+@media print { #checker { display:none; } }

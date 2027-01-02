@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<dialog th:fragment="checker" id="checker" aria-labelledby="checktitle">
+  <div class="check-head">
+    <div>
+      <div class="check-label">Private résumé check</div>
+      <h2 id="checktitle" tabindex="-1">Check ATS score</h2>
+    </div>
+    <button type="button" id="close-check" aria-label="Close">×</button>
+  </div>
+  <div class="check-body">
+    <div id="inputs">
+      <div class="check-grid">
+        <section>
+          <label for="target">Target role</label>
+          <input id="target" list="role-list" maxlength="100" required placeholder="e.g. Data Analyst" autocomplete="off" autofocus>
+          <datalist id="role-list"></datalist>
+          <label for="job">Job description <small>Optional</small></label>
+          <textarea id="job" rows="6" maxlength="14000" placeholder="Paste the job posting to compare skills and find missing keywords." autocomplete="off"></textarea>
+          <label for="terms">Extra keywords <small>Optional</small></label>
+          <input id="terms" maxlength="600" placeholder="Excel, SQL, teamwork" autocomplete="off">
+          <p class="hint">Separate exact terms with commas.</p>
+        </section>
+        <section>
+          <label for="resume-file">Your résumé</label>
+          <label id="drop-zone" for="resume-file">
+            <svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+              <path d="M12 16V3m-5 5 5-5 5 5M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/>
+            </svg>
+            <span><strong>Choose a file</strong> or drop it here<small>Text PDF or Word DOCX under 2 MB</small></span>
+            <input type="file" id="resume-file" aria-label="Choose a PDF or DOCX résumé" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+          </label>
+          <div id="file-state" role="status"></div>
+          <label id="seniority" hidden><input type="checkbox" id="experienced"> I have over five years of experience</label>
+          <label for="resume-text" id="text-caption">Or paste your résumé text</label>
+          <textarea id="resume-text" rows="7" maxlength="40000" required autocomplete="off" spellcheck="false" placeholder="Include your name, contact details, education, skills and experience."></textarea>
+        </section>
+      </div>
+      <div class="check-actions">
+        <p class="hint">Files and text stay in this tab. Nothing is uploaded.</p>
+        <button id="check" type="button" class="action">Check ATS score <span aria-hidden="true">→</span></button>
+      </div>
+    </div>
+    <div id="report" hidden>
+      <button type="button" class="check-link" id="back-inputs">← Back to inputs</button>
+      <div id="result" tabindex="-1"></div>
+      <div class="review-area">
+        <h3>Review your wording</h3>
+        <p class="hint">Approve only changes that describe your work accurately. This edits a separate text copy.</p>
+        <div id="suggestions"></div>
+        <button type="button" class="outline" id="apply-edits" disabled>Apply selected edits</button>
+        <label for="revision">Your editable copy</label>
+        <textarea id="revision" rows="8" maxlength="40000" autocomplete="off"></textarea>
+        <div id="revision-status" role="status"></div>
+        <div class="check-actions">
+          <button class="outline" id="save-copy" type="button">Download text copy</button>
+          <button class="action" id="compare" type="button">Compare scores →</button>
+        </div>
+      </div>
+    </div>
+    <p id="check-error" role="alert" hidden></p>
+    <div class="check-foot">
+      <p class="hint">A checklist estimate. Employers may score differently.</p>
+      <button id="clear-check" class="check-link" type="button">Clear all</button>
+    </div>
+  </div>
+</dialog>
+</body>
+</html>

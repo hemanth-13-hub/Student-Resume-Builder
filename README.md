@@ -1,6 +1,6 @@
 # Student Résumé Builder
 
-[Open the free browser edition](https://hemanth-13-hub.github.io/Student-Resume-Builder/) to try the eight templates, check pasted text or print a résumé. Choose **Save as PDF** in your browser. Save before leaving the page. This edition keeps the form in the tab and has no accounts, server uploads or saved drafts.
+[Open the free browser edition](https://hemanth-13-hub.github.io/Student-Resume-Builder/) to try the eight templates, check a résumé or print it. Choose **Save as PDF** in your browser. Save before leaving the page. This edition keeps the form in the tab and has no accounts, server uploads or saved drafts.
 
 A Java web project by Last Avengers at Aditya University. Students can compare eight layouts, build a résumé with a live preview and download a PDF or editable Word document. PostgreSQL adds accounts, saved drafts, project import, private score checks and an opt-in gallery.
 
@@ -12,7 +12,17 @@ The homepage previews a new résumé every five seconds. Pause the slideshow, us
 
 The gallery serves [Three.js r180](https://github.com/mrdoob/three.js/tree/r180) under its [MIT license](src/main/resources/static/stage/LICENSE) and GSAP 3.15.1 with ScrollTrigger under the [GSAP Standard License](https://gsap.com/standard-license). All scripts load locally. [show.js](src/main/resources/static/stage/show.js) controls the palettes and slideshow. [energy.js](src/main/resources/static/stage/energy.js) anchors the 3D curve to the document so the browser scrolls it with the page. ScrollTrigger drives the twist and lighting directly from scroll progress.
 
-With JDK 25, run `./mvnw -Dtest=PublicSiteExportTest test` (Windows `mvnw.cmd -Dtest=PublicSiteExportTest test`) to render the public files under `target/public-site`. Serve that folder over HTTP to test the modules. The Pages workflow publishes only this output from main. The public checklist is an eight-rule text estimate. Run the Spring Boot app with PostgreSQL for the complete checker, file uploads, Word downloads, accounts, GitHub imports and moderated examples.
+With JDK 25, run `./mvnw -Dtest=PublicSiteExportTest test` (Windows `mvnw.cmd -Dtest=PublicSiteExportTest test`) to render the public files under `target/public-site`. Serve that folder over HTTP to test the modules. The Pages workflow publishes only this output from main. Run the Spring Boot app with PostgreSQL for the server-side document checks, Word downloads, accounts, GitHub imports and moderated examples.
+
+### Check a résumé in the free browser edition
+
+Choose **Check ATS score** on the homepage or in the builder. Open a text PDF or DOCX under 2 MB, paste up to 40,000 characters or use a copy of the builder preview. The reader works in the browser. Review the extracted text before scoring. Scans and password-protected files need a readable text copy.
+
+Enter your target role and optionally paste the job posting. The checker recognizes a limited vocabulary of tools and skills. Use **Extra keywords** for missing terms. It looks for exact terms in Summary, Skills, Experience and Projects. Open each section to see the rules. The estimate is the percentage of applicable checks passed, rounded to the nearest whole number. An employer may use different criteria.
+
+Select only accurate edits, then choose **Apply selected edits**. You can also type changes yourself. **Compare scores** uses the same role, keywords and original file checks. **Download text copy** saves your changes without an extra score check. Changes stay separate from the original file and the builder. **Clear all** clears the checker.
+
+The Java export generates the role data from `ProgramCatalog` and `RoleGuide`. After exporting, run `node --test src/test/browser/rubric.test.mjs` with Node 22.7 or newer. The browser uses locally bundled [PDF.js 6.5.438](src/test/resources/pages/readers/pdf-LICENSE.txt) and [fflate 0.8.4](src/test/resources/pages/readers/fflate-LICENSE.txt) for file reading. PDF checks include page count. DOCX checks cover tables, multiple columns and floating text. Review other formatting and extraction order yourself.
 
 ## Choose a template
 
